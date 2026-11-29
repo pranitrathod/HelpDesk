@@ -4,6 +4,7 @@ import com.pranit.helpdesk.domain.AppUser;
 import com.pranit.helpdesk.domain.Priority;
 import com.pranit.helpdesk.domain.Role;
 import com.pranit.helpdesk.domain.Ticket;
+import com.pranit.helpdesk.domain.TicketLocation;
 import com.pranit.helpdesk.domain.TicketComment;
 import com.pranit.helpdesk.domain.TicketPayment;
 import com.pranit.helpdesk.domain.PaymentStatus;

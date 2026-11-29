@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: helpdesk-portfolio
+    runtime: docker
+    plan: free
+    branch: portfolio/angular-demo
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: portfolio
