@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.json",
-    "build": "ng build"
+    "build": "ng build",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src"
   },
   "dependencies": {
     "@angular/core": "20.3.0",
@@ -20,6 +22,7 @@
     "@angular/build": "20.3.0",
     "@angular/cli": "20.3.0",
     "@angular/compiler-cli": "20.3.0",
-    "typescript": "5.9.2"
+    "typescript": "5.9.2",
+    "prettier": "3.6.2"
   }
 }

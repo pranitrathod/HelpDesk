@@ -11,6 +11,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
 @RestControllerAdvice
@@ -91,6 +92,13 @@ public class GlobalExceptionHandler {
         "INVALID_PARAMETER",
         "Request parameter '" + exception.getName() + "' has an invalid value",
         null);
+  }
+
+  @ExceptionHandler(ResponseStatusException.class)
+  ResponseEntity<ApiError> responseStatus(ResponseStatusException exception) {
+    return ResponseEntity.status(exception.getStatusCode())
+        .body(new ApiError(exception.getStatusCode().value(), "REQUEST_FAILED",
+            exception.getReason(), null));
   }
 
   @ExceptionHandler(Exception.class)

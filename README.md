@@ -1,305 +1,72 @@
+# HelpDesk
 
-# HelpDesk Backend Platform
+A customer support application for reporting issues with purchased products, assigning support tickets and tracking their resolution. I use this project to explore backend design with Spring Boot and how those services are consumed by an Angular frontend.
 
-A Spring Boot backend for a customer-support/helpdesk system.
+## Run locally
 
-The primary implementation is the helpdesk-platform module. It demonstrates how a support ticket moves through its lifecycle, how business rules are separated from HTTP handling, how data is persisted in MySQL, how domain events are published to Kafka, how payments are isolated behind gateway interfaces, and how API errors are handled consistently.
+The simplest way to run the demo is with Docker.
 
-## What does this system do?
+```sh
+docker build -t helpdesk .
+docker run --rm -p 8080:8080 helpdesk
+```
 
-A customer creates a support ticket.
+Open http://localhost:8080.
 
-The backend then:
+The demo profile uses an in-memory H2 database and sample data. It does not need MySQL, Kafka or payment credentials. See [deployment notes](PORTFOLIO.md) for the Render configuration.
 
-1. Validates the request.
-2. Creates the ticket.
-3. Calculates an SLA deadline from ticket priority.
-4. Persists the ticket in MySQL.
-5. Publishes a TicketEvent to Kafka.
-6. Allows assignment and status changes.
-7. Allows threaded comments and replies.
-8. Supports ticket payments and refunds.
-9. Returns either a successful response or a centralized API error.
+## What is implemented
 
-Additional modules provide:
+- Ticket creation, assignment, status changes and SLA deadlines
+- Ticket comments with replies
+- Service catalog and knowledge-base articles
+- Customer feedback and payment gateway abstractions
+- Angular dashboard, ticket search and complaint classification
 
-- Service catalog
-- Knowledge-base articles
-- Customer feedback / CSAT
-- Payment checkout and webhooks
+The complaint classifier uses keyword rules in Java; it does not call an LLM. Payment checkout and role switching in the public UI are simulations, not real transactions or authentication.
 
-## Request flow
+## Backend structure
 
-    Client
-      |
-      v
-    Controller
-      |
-      v
-    DTO + Bean Validation
-      |
-      v
-    Service
-      |
-      +------------------+
-      |                  |
-      v                  v
-    Domain           Repository
-      |                  |
-      |                  v
-      |                MySQL
-      |
-      +----> Kafka events
-      |
-      +----> Payment Gateway
+```text
+helpdesk-platform/
+  src/main/java/com/pranit/helpdesk/
+    controller/     REST endpoints
+    dto/            request and response objects
+    domain/         JPA entities and business state
+    service/        application logic
+    repository/     data access
+    event/          ticket events
+    payment/        gateway adapters
+    exception/      API error handling
+frontend/           Angular application
+helpdesk/           earlier backend implementation
+```
 
-Business exceptions are handled centrally:
-
-    Service / Domain
-          |
-          v
-    GlobalExceptionHandler
-          |
-          v
-       ApiError
-
-## Example: creating a ticket
-
-Request:
-
-    POST /api/v1/tickets
-    X-User-Id: 101
-
-    {
-      "title": "Laptop is not connecting to VPN",
-      "description": "VPN fails after entering corporate credentials",
-      "priority": "HIGH"
-    }
-
-Internal flow:
-
-    TicketController
-          |
-          v
-    CreateTicketRequest
-          |
-          | @Valid
-          v
-    TicketServiceImpl
-          |
-          +--> load requester
-          +--> calculate SLA
-          +--> create Ticket
-          +--> save ticket
-          +--> publish TicketEvent
-          |
-          +------> MySQL
-          |
-          +------> Kafka topic: ticket-events
-          |
-          v
-    TicketResponse
-
-SLA rules:
+The main backend module is `helpdesk-platform`. Ticket requests pass through validation before reaching the service layer. The service calculates the SLA, persists the ticket and publishes a domain event. Payment providers are behind a common interface so the service does not depend directly on a particular gateway.
 
 | Priority | SLA |
-|---|---:|
-| CRITICAL | 4 hours |
-| HIGH | 8 hours |
-| MEDIUM | 24 hours |
-| LOW | 72 hours |
+| --- | --- |
+| Critical | 4 hours |
+| High | 8 hours |
+| Medium | 24 hours |
+| Low | 72 hours |
 
-## Ticket lifecycle
+## API examples
 
-    OPEN
-      |
-      v
-    IN_PROGRESS
-      |
-      v
-    WAITING_FOR_USER
-      |
-      v
-    RESOLVED
-      |
-      v
-    CLOSED
+| Method | Endpoint |
+| --- | --- |
+| POST | `/api/v1/tickets` |
+| GET | `/api/v1/tickets/{id}` |
+| PATCH | `/api/v1/tickets/{id}/assignee` |
+| PATCH | `/api/v1/tickets/{id}/status` |
+| POST | `/api/v1/tickets/{id}/comments` |
 
-The service layer validates state transitions and prevents invalid operations such as modifying a closed ticket.
+These are the original backend endpoints. The public demo uses separate session-scoped endpoints under `/api/demo`; original APIs and real payments are blocked in that profile.
 
-## Comments
+## Stack
 
-Comments support threaded replies:
+Java 17, Spring Boot 3.4, Spring Data JPA, Spring Security, MySQL, Kafka, Angular 20, TypeScript and Docker.
 
-    Ticket
-     ├── Comment 1
-     │     ├── Reply 1
-     │     └── Reply 2
-     └── Comment 2
+## Limitations
 
-A reply contains parentCommentId.
-
-The service verifies that the parent comment belongs to the same ticket before creating the reply.
-
-## Payment design
-
-Payment integration uses an interface-based design:
-
-    PaymentGatewayClient
-            |
-            +---- RazorpayPaymentGatewayClient
-            |
-            +---- JuspayPaymentGatewayClient
-
-PaymentGatewayRegistry selects the implementation.
-
-Checkout flow:
-
-    PaymentController
-          |
-          v
-    PaymentService
-          |
-          v
-    PaymentGatewayRegistry
-          |
-          v
-    PaymentGatewayClient
-          |
-          v
-    External payment provider
-
-The checkout endpoint uses Idempotency-Key so a repeated request can return the existing transaction instead of creating another one.
-
-Webhooks are signature-verified before the payment transaction is updated.
-
-## Exception handling
-
-Controllers do not contain repetitive try/catch blocks.
-
-Instead:
-
-    Controller
-        |
-        v
-    Service
-        |
-        +--> ResourceNotFoundException
-        +--> ConflictException
-        +--> InvalidTicketStateException
-        +--> PaymentGatewayException
-        |
-        v
-    @RestControllerAdvice
-        |
-        v
-    ApiError
-
-Example error:
-
-    {
-      "timestamp": "2026-09-23T18:00:00Z",
-      "status": 404,
-      "code": "RESOURCE_NOT_FOUND",
-      "message": "Ticket with identifier 42 was not found"
-    }
-
-## Project structure
-
-    helpdesk-platform/
-    └── src/main/java/com/pranit/helpdesk
-        ├── controller
-        ├── dto
-        ├── domain
-        ├── repository
-        ├── service
-        │   └── impl
-        ├── event
-        ├── payment
-        ├── exception
-        └── config
-
-Read the project in this order when reviewing the code:
-
-    Controller
-        -> DTO
-        -> Service
-        -> Domain / Repository
-        -> Event / Payment integration
-        -> Response
-
-## Technologies
-
-Backend:
-- Java 17
-- Spring Boot 3.4
-- Spring Web
-- Spring Data JPA
-- Bean Validation
-- Lombok
-
-Database:
-- MySQL
-
-Messaging:
-- Apache Kafka
-- Spring Kafka
-
-Payments:
-- Razorpay
-- Juspay
-- Idempotent checkout
-- Webhook signature verification
-
-Operations:
-- Spring Actuator
-- Environment-based configuration
-- Docker-ready configuration
-
-## Main APIs
-
-| Module | Base endpoint |
-|---|---|
-| Tickets | /api/v1/tickets |
-| Service Catalog | /api/v1/service-catalog |
-| Knowledge Base | /api/v1/knowledge-base |
-| Customer Feedback | /api/v1/customer-feedback |
-| Payments | /api/v1/payments |
-
-### Ticket APIs
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /api/v1/tickets | Create ticket |
-| GET | /api/v1/tickets/{ticketId} | Get ticket |
-| GET | /api/v1/tickets | List tickets |
-| PATCH | /api/v1/tickets/{ticketId}/assignee | Assign ticket |
-| PATCH | /api/v1/tickets/{ticketId}/status | Change status |
-| POST | /api/v1/tickets/{ticketId}/comments | Add comment/reply |
-| GET | /api/v1/tickets/{ticketId}/comments | List comments |
-| POST | /api/v1/tickets/{ticketId}/payment | Create ticket payment |
-| POST | /api/v1/tickets/{ticketId}/payment/refund | Refund payment |
-
-## Configuration
-
-The application uses environment variables:
-
-    DB_URL
-    DB_USERNAME
-    DB_PASSWORD
-    KAFKA_BOOTSTRAP_SERVERS
-
-    RAZORPAY_BASE_URL
-    RAZORPAY_KEY_ID
-    RAZORPAY_KEY_SECRET
-
-    JUSPAY_BASE_URL
-    JUSPAY_MERCHANT_ID
-    JUSPAY_API_KEY
-
-
-<img width="534" height="940" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/4f38fe64-dee1-4759-96ea-177a0429113a" />
-
-<img width="524" height="1986" alt="mermaid-diagram (1)" src="https://github.com/user-attachments/assets/67818e7e-3448-4c1c-8ea5-c451dddbd1e6" />
-
-<img width="1972" height="1382" alt="mermaid-diagram (3)" src="https://github.com/user-attachments/assets/f408049c-92e5-456f-a4c0-8ea3c1f8cd16" />
+The hosted demo is intended for exploration, not production use. Data resets after a server restart, Kafka events are logged instead of sent to a broker, and real payment integrations require separate credentials and testing. The original backend requires an existing MySQL schema and additional security hardening before production deployment.

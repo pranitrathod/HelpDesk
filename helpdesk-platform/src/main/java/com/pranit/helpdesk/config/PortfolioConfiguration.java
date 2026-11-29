@@ -1,4 +1,5 @@
 package com.pranit.helpdesk.config;
+
 import com.pranit.helpdesk.event.TicketEventPublisher;
 import com.pranit.helpdesk.domain.*;
 import com.pranit.helpdesk.repository.*;
@@ -13,6 +14,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @Profile("portfolio")
 public class PortfolioConfiguration {
+
   @Bean
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
@@ -24,11 +26,13 @@ public class PortfolioConfiguration {
       .httpBasic(basic -> basic.disable())
       .build();
   }
+
   @Bean
   TicketEventPublisher portfolioEvents() {
     var log = LoggerFactory.getLogger("PortfolioEvents");
     return event -> log.info("Demo event {} for ticket {}", event.getType(), event.getTicketId());
   }
+
   @Bean
   ApplicationRunner portfolioCatalog(ServiceCatalogRepository catalog, KnowledgeArticleRepository articles) {
     return args -> {

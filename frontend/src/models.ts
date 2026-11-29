@@ -1,0 +1,46 @@
+export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export type Status = 'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_USER' | 'RESOLVED' | 'CLOSED';
+
+export interface Ticket {
+  id: number;
+  title: string;
+  description: string;
+  priority: Priority;
+  status: Status;
+  requester: string;
+  assignee: string | null;
+  createdAt: string;
+  slaDueAt: string;
+}
+
+export interface Comment {
+  id: number;
+  parentCommentId: number | null;
+  author: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface Catalog {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  category: string;
+  basePrice: number;
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  summary: string;
+  content: string;
+}
+
+export interface Bootstrap {
+  csrfToken: string;
+  tickets: Ticket[];
+  catalog: Catalog[];
+  articles: Article[];
+}
