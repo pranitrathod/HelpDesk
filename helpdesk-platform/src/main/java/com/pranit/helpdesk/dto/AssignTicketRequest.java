@@ -9,5 +9,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class AssignTicketRequest {
-  @NotNull private Long agentId;
+ 
+  @NotNull
+  private Long agentId;
+
 }

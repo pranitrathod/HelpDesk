@@ -3,29 +3,76 @@ package com.pranit.helpdesk.portfolio;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Profile("portfolio")
 @RestController
 @RequestMapping("/api/demo/intelligence")
 public class IntelligenceController {
+
   public record Complaint(String text) {}
+
   @PostMapping
-  public Map<String,String> analyze(@RequestBody Complaint complaint) {
-    String raw = complaint.text() == null ? "" : complaint.text();
-    String s = raw.toLowerCase(Locale.ROOT);
-    String category = s.matches("(?s).*(refund|payment|charged|billing).*") ? "Billing" :
-      s.matches("(?s).*(broken|defect|not working|fault|cooling).*") ? "Product defect" :
-      s.matches("(?s).*(delivery|shipping|late|parcel).*") ? "Delivery" : "General support";
-    String priority = s.matches("(?s).*(fire|smoke|injury|electric shock).*") ? "CRITICAL" :
-      s.matches("(?s).*(urgent|not working|refund|days|broken).*") ? "HIGH" : "MEDIUM";
-    String action = switch(category) {
-      case "Billing" -> "Verify the transaction and refund eligibility; escalate discrepancies to billing.";
-      case "Product defect" -> "Verify warranty and product details; arrange technical inspection.";
-      case "Delivery" -> "Check shipment status and contact the logistics team.";
-      default -> "Collect product and order details, then assign the appropriate support team.";
+  public Map<String, String> analyze(@RequestBody Complaint complaint) {
+    String text = complaint.text() == null ? "" : complaint.text().toLowerCase(Locale.ROOT);
+
+    String category = classifyCategory(text);
+    String priority = classifyPriority(text);
+    String sentiment = containsAny(text, "angry|frustrated|terrible|unacceptable")
+        ? "Frustrated" : "Neutral";
+
+    return Map.of(
+        "category", category,
+        "priority", priority,
+        "sentiment", sentiment,
+        "suggestion", suggestedAction(category, priority),
+        "mode", "Rule-based Java engine; no LLM");
+  }
+
+  private String classifyCategory(String text) {
+    if (containsAny(text, "refund|payment|charged|billing")) {
+      return "Billing";
+    }
+    if (containsAny(text, "broken|defect|not working|fault|cooling")) {
+      return "Product defect";
+    }
+    if (containsAny(text, "delivery|shipping|late|parcel")) {
+      return "Delivery";
+    }
+    return "General support";
+  }
+
+  private String classifyPriority(String text) {
+    if (containsAny(text, "fire|smoke|injury|electric shock")) {
+      return "CRITICAL";
+    }
+    if (containsAny(text, "urgent|not working|refund|days|broken")) {
+      return "HIGH";
+    }
+    return "MEDIUM";
+  }
+
+  private String suggestedAction(String category, String priority) {
+    if ("CRITICAL".equals(priority)) {
+      return "Advise the customer to stop using the product and escalate to the safety team immediately.";
+    }
+
+    return switch (category) {
+      case "Billing" ->
+          "Verify the transaction and refund eligibility; escalate discrepancies to billing.";
+      case "Product defect" ->
+          "Verify warranty and product details; arrange technical inspection.";
+      case "Delivery" ->
+          "Check shipment status and contact the logistics team.";
+      default ->
+          "Collect product and order details, then assign the appropriate support team.";
     };
-    if (priority.equals("CRITICAL")) action = "Advise the customer to stop using the product and escalate to the safety team immediately.";
-    return Map.of("category",category,"priority",priority,"sentiment",s.matches("(?s).*(angry|frustrated|terrible|unacceptable).*")?"Frustrated":"Neutral","suggestion",action,"mode","Rule-based Java engine; no LLM");
+  }
+
+  private boolean containsAny(String text, String alternatives) {
+    return text.matches("(?s).*(" + alternatives + ").*");
   }
 }

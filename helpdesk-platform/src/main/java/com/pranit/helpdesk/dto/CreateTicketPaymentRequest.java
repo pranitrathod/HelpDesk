@@ -13,6 +13,14 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class CreateTicketPaymentRequest {
-  @NotNull @DecimalMin("0.01") private BigDecimal amount;
-  @NotBlank @Pattern(regexp = "[A-Z]{3}") private String currency;
+ 
+  @NotNull
+  @DecimalMin("0.01")
+  private BigDecimal amount;
+
+ 
+  @NotBlank
+  @Pattern(regexp = "[A-Z]{3}")
+  private String currency;
+
 }

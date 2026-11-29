@@ -14,8 +14,22 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class CreatePaymentRequest {
-  @NotBlank private String merchantReference;
-  @NotNull @DecimalMin("0.01") private BigDecimal amount;
-  @NotBlank @Pattern(regexp = "[A-Z]{3}") private String currency;
-  @NotNull private PaymentGateway gateway;
+ 
+  @NotBlank
+  private String merchantReference;
+
+ 
+  @NotNull
+  @DecimalMin("0.01")
+  private BigDecimal amount;
+
+ 
+  @NotBlank
+  @Pattern(regexp = "[A-Z]{3}")
+  private String currency;
+
+ 
+  @NotNull
+  private PaymentGateway gateway;
+
 }

@@ -10,9 +10,25 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class CreateArticleRequest {
-  @NotBlank @Size(max = 160) private String slug;
-  @NotBlank @Size(max = 200) private String title;
-  @NotBlank @Size(max = 500) private String summary;
-  @NotBlank @Size(max = 12000) private String content;
+ 
+  @NotBlank
+  @Size(max = 160)
+  private String slug;
+
+ 
+  @NotBlank
+  @Size(max = 200)
+  private String title;
+
+ 
+  @NotBlank
+  @Size(max = 500)
+  private String summary;
+
+ 
+  @NotBlank
+  @Size(max = 12000)
+  private String content;
+
   private boolean published;
 }

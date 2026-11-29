@@ -12,7 +12,17 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class SubmitFeedbackRequest {
-  @NotNull private Long ticketId;
-  @Min(1) @Max(5) private int rating;
-  @Size(max = 2000) private String comment;
+ 
+  @NotNull
+  private Long ticketId;
+
+ 
+  @Min(1)
+  @Max(5)
+  private int rating;
+
+ 
+  @Size(max = 2000)
+  private String comment;
+
 }
