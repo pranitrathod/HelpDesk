@@ -35,6 +35,8 @@ export class AppComponent implements OnInit {
       this.csrf=data.csrfToken; this.tickets=data.tickets; this.catalog=data.catalog; this.articles=data.articles; this.ready=true;
     } catch(e){this.fail(e);} finally{this.loading=false;}
   }
+  statusCount(status:Status){return this.tickets.filter(t=>t.status===status).length;}
+  statusShare(status:Status){return this.tickets.length?100*this.statusCount(status)/this.tickets.length:0;}
   get active(){return this.tickets.filter(t=>t.status!=='CLOSED'&&t.status!=='RESOLVED').length;}
   get resolved(){return this.tickets.length-this.active;}
   get overdue(){return this.tickets.filter(t=>t.status!=='CLOSED'&&t.status!=='RESOLVED'&&Date.parse(t.slaDueAt)<Date.now()).length;}
