@@ -1,0 +1,33 @@
+name: Portfolio Docker smoke test
+on:
+  push:
+    branches: ['portfolio/angular-demo']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build frontend and backend
+        run: docker build -t helpdesk-portfolio:test .
+      - name: Start demo and verify HTTP API
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name helpdesk-demo -p 8080:8080 helpdesk-portfolio:test
+          trap 'docker logs helpdesk-demo; docker rm -f helpdesk-demo' EXIT
+          curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:8080/actuator/health
+          curl -fsS http://localhost:8080/ | grep -q 'app-root'
+          curl -fsS -c cookies.txt http://localhost:8080/api/demo/bootstrap > bootstrap.json
+          jq -e '.tickets | length >= 3' bootstrap.json
+          csrf=$(jq -r '.csrfToken' bootstrap.json)
+          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' http://localhost:8080/api/demo/tickets > ticket.json
+          jq -e '.status == "OPEN" and .priority == "HIGH"' ticket.json
+          id=$(jq -r '.id' ticket.json)
+          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"IN_PROGRESS"}' "http://localhost:8080/api/demo/tickets/$id/status" | jq -e '.status == "IN_PROGRESS"'
+          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -d '{"message":"Fictional follow-up"}' "http://localhost:8080/api/demo/tickets/$id/comments" | jq -e '.message == "Fictional follow-up"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/tickets)
+          test "$code" = 403
