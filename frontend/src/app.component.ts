@@ -22,7 +22,11 @@ export class AppComponent implements OnInit {
   title=''; description=''; priority:Priority='MEDIUM'; message=''; replyTo:number|null=null; nextStatus:Status='IN_PROGRESS';
   priorities:Priority[]=['LOW','MEDIUM','HIGH','CRITICAL'];
   statuses:Status[]=['OPEN','IN_PROGRESS','WAITING_FOR_USER','RESOLVED','CLOSED'];
-  readonly nav=['Overview','Tickets','New ticket','Service catalog','Knowledge base','Architecture'];
+  readonly nav=['Overview','AI Copilot','Tickets','New ticket','Service catalog','Payments','Knowledge base','Architecture'];
+  aiText=''; aiResult:Record<string,string>|null=null; aiBusy=false; demoRole='Customer'; paymentStatus='';
+  async analyze(){if(!this.aiText.trim()||this.aiBusy)return;this.aiBusy=true;this.aiResult=null;this.error='';try{this.aiResult=await firstValueFrom(this.http.post<Record<string,string>>('/api/demo/intelligence',{text:this.aiText.slice(0,4000)},{headers:this.headers()}));}catch(e){this.fail(e);}finally{this.aiBusy=false;}}
+  simulatePayment(){this.paymentStatus='Sandbox transaction approved — no money charged.';}
+
   ngOnInit(){void this.load();}
   async load(){
     this.loading=true; this.error='';
