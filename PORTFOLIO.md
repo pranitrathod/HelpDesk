@@ -14,4 +14,4 @@ Open http://localhost:8080. No payment keys or MySQL/Kafka services are required
 
 For development, run `mvn spring-boot:run -Dspring-boot.run.profiles=portfolio` inside helpdesk-platform, then `npm install && npm start` inside frontend. Open http://localhost:4200.
 
-This branch still needs a successful build, integration and browser smoke test before public release.
+The Java 17 package and Angular production build were tested together locally. Browser checks covered assignment, comments, resolution, history, the next SLA deadline, session isolation and a mobile viewport. The hosted service requires a separate deployment check.

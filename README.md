@@ -2,6 +2,8 @@
 
 A customer support application for reporting issues with purchased products, assigning support tickets and tracking their resolution. I use this project to explore backend design with Spring Boot and how those services are consumed by an Angular frontend.
 
+![HelpDesk overview showing the next SLA deadline and active ticket queue](docs/overview.webp)
+
 ## Run locally
 
 The simplest way to run the demo is with Docker.
