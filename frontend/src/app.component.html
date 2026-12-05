@@ -1,24 +1,15 @@
 <div class="shell">
   <aside>
     <div class="brand">
-      <span class="logo">
-        H
-      </span>
-      <div>
-        HelpDesk
-        <small>
-          SERVICE DESK
-        </small>
-      </div>
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>HelpDesk</span>
     </div>
     <div class="navlabel">
       WORKSPACE
     </div>
     <nav>
-      <button *ngFor="let n of nav" (click)="navigate(n)" [class.current]="page===n">
-        <span class="navicon" aria-hidden="true">
-          {{n==='Overview'?'▦':n==='AI Copilot'?'✦':n==='Tickets'?'▤':n==='New ticket'?'+':n==='Payments'?'₹':n==='Knowledge base'?'▧':n==='Architecture'?'⌘':'◇'}}
-        </span>
+      <button *ngFor="let n of nav" (click)="navigate(n)" [class.current]="page===n" [attr.aria-current]="page === n ? 'page' : null">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[n]"/></svg>
         {{n}}
       </button>
     </nav>
@@ -38,7 +29,7 @@
     <header>
       <div>
         <div class="eyebrow">
-          Support workspace
+          Workspace <span>/</span> {{page}}
         </div>
         <h1>
           {{page === 'Overview' ? 'Operations overview' : page}}
@@ -59,12 +50,6 @@
         + New ticket
       </button>
     </header>
-    <div class="banner">
-      <strong>
-        Interactive sandbox
-      </strong>
-      · Your session has its own tickets. Use fictional details. Data resets on restart.
-    </div>
     <p *ngIf="loading" role="status" class="panel">
       Connecting to the backend…
     </p>
@@ -81,7 +66,7 @@
       <section *ngIf="page==='Overview'">
         <div class="spotlight">
           <div>
-            <small>Next SLA deadline</small>
+            <small class="deadline"><i aria-hidden="true"></i> Next SLA deadline</small>
             <ng-container *ngIf="deadlineQueue[0] as next; else clearQueue">
               <h2>{{next.title}}</h2>
               <p>#{{next.id}} · {{label(next.priority)}} priority · Due {{next.slaDueAt | date:'MMM d, HH:mm'}}</p>
@@ -93,10 +78,13 @@
               <button (click)="navigate('Tickets')">View tickets</button>
             </ng-template>
           </div>
-          <div class="clock-face" aria-hidden="true"><i></i></div>
+          <div class="orbit-field" aria-hidden="true">
+            <div class="orbits"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
         </div>
         <div class="stats">
           <div class="panel">
+            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Tickets']"/></svg></span>
             <small>
               Total tickets
             </small>
@@ -105,6 +93,7 @@
             </b>
           </div>
           <div class="panel">
+            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Active']"/></svg></span>
             <small>
               Active tickets
             </small>
@@ -113,6 +102,7 @@
             </b>
           </div>
           <div class="panel">
+            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Resolved']"/></svg></span>
             <small>
               Resolved / closed
             </small>
@@ -121,6 +111,7 @@
             </b>
           </div>
           <div class="panel">
+            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Deadline']"/></svg></span>
             <small>
               SLA overdue
             </small>
@@ -135,11 +126,8 @@
               <h2>
                 Ticket pipeline
               </h2>
-              <small>
-                Live workspace data
-              </small>
             </div>
-            <div *ngFor="let status of statuses" class="metricrow">
+            <div *ngFor="let status of statuses" class="metricrow" [attr.data-status]="status">
               <span>
                 {{label(status)}}
               </span>
@@ -508,6 +496,12 @@
         Explore the repository ↗
       </a>
     </section>
+    <div class="banner sandbox-note">
+      <strong>
+        Interactive sandbox
+      </strong>
+      · Your session has its own tickets. Use fictional details. Data resets on restart.
+    </div>
     <footer>
       HelpDesk · Customer support portfolio · Built with Angular and Spring Boot
     </footer>
