@@ -18,12 +18,21 @@ The demo profile uses an in-memory H2 database and sample data. It does not need
 ## What is implemented
 
 - Ticket creation, assignment, status changes and SLA deadlines
+- Deadline-ordered support queue and a ticket history showing who acted and when
 - Ticket comments with replies
 - Service catalog and knowledge-base articles
 - Customer feedback and payment gateway abstractions
 - Angular dashboard, ticket search and complaint classification
 
 The complaint classifier uses keyword rules in Java; it does not call an LLM. Payment checkout and role switching in the public UI are simulations, not real transactions or authentication.
+
+## Two-minute demo
+
+1. Open the overview and review the active ticket with the earliest SLA deadline.
+2. Assign the ticket to the demo agent, post a follow-up, then mark it resolved.
+3. Read the ticket history to see the actors and timestamps. Return to the overview to see the next deadline move up.
+
+The Angular queue sorts active tickets by deadline, then by ID for ties. This client-side sort fits the twelve-ticket session cap. For a larger queue, move the ordering and pagination into the database. In the portfolio profile, the event publisher inserts the history row inside the ticket service transaction. A rollback removes both writes. The history endpoint also checks session ownership before returning any events.
 
 ## Backend structure
 
@@ -69,4 +78,4 @@ Java 17, Spring Boot 3.4, Spring Data JPA, Spring Security, MySQL, Kafka, Angula
 
 ## Limitations
 
-The hosted demo is intended for exploration, not production use. Data resets after a server restart, Kafka events are logged instead of sent to a broker, and real payment integrations require separate credentials and testing. The original backend requires an existing MySQL schema and additional security hardening before production deployment.
+The hosted demo is intended for exploration, not production use. Data resets after a server restart, the portfolio event publisher records ticket history in H2, and real payment integrations require separate credentials and testing. The original backend requires an existing MySQL schema and additional security hardening before production deployment.

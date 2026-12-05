@@ -4,6 +4,8 @@ import com.pranit.helpdesk.domain.*;
 import com.pranit.helpdesk.dto.*;
 import com.pranit.helpdesk.repository.UserRepository;
 import com.pranit.helpdesk.service.*;
+import com.pranit.helpdesk.portfolio.TicketJournal;
+import com.pranit.helpdesk.repository.TicketRepository;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.*;
@@ -22,7 +24,13 @@ public class PortfolioController {
   private final ServiceCatalogService catalog;
   private final KnowledgeBaseService articles;
 
-  public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles) {
+  private final TicketJournal journal;
+  private final TicketRepository ticketRows;
+
+  public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
+      TicketJournal journal, TicketRepository ticketRows) {
+    this.journal = journal;
+    this.ticketRows = ticketRows;
     this.tickets = tickets;
     this.users = users;
     this.catalog = catalog;
@@ -60,11 +68,11 @@ public class PortfolioController {
     var ticket = tickets.create(viewer.customer(), request);
     if (status != TicketStatus.OPEN) {
       var assignment = new AssignTicketRequest();
-    assignment.setAgentId(viewer.agent());
+      assignment.setAgentId(viewer.agent());
       tickets.assign(ticket.getId(), assignment, viewer.agent());
       if (status != TicketStatus.IN_PROGRESS) {
         var update = new UpdateStatusRequest();
-    update.setStatus(status);
+        update.setStatus(status);
         tickets.updateStatus(ticket.getId(), update, viewer.agent());
       }
     }
@@ -72,10 +80,16 @@ public class PortfolioController {
 
   private Viewer owned(HttpSession session, Long id) {
     var viewer = viewer(session);
-    if (tickets.list(viewer.customer()).stream().noneMatch(t -> t.getId().equals(id))) {
+    if (!ticketRows.existsByIdAndRequesterId(id, viewer.customer())) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found in this demo session.");
     }
     return viewer;
+  }
+
+  @GetMapping("/tickets/{id}/history")
+  public List<TicketJournal.Entry> history(HttpSession session, @PathVariable Long id) {
+    var viewer = owned(session, id);
+    return journal.list(id, viewer.customer());
   }
 
   @GetMapping("/bootstrap")
@@ -90,7 +104,7 @@ public class PortfolioController {
 
   public synchronized TicketResponse create(HttpSession session, @Valid @RequestBody CreateTicketRequest request) {
     var viewer = viewer(session);
-    if (tickets.list(viewer.customer()).size() >= 12) {
+    if (ticketRows.countByRequesterId(viewer.customer()) >= 12) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demo limit: 12 tickets per session.");
     }
     request.setLatitude(null);

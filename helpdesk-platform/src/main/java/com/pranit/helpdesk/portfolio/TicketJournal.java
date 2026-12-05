@@ -1,0 +1,45 @@
+package com.pranit.helpdesk.portfolio;
+
+import com.pranit.helpdesk.event.TicketEvent;
+import com.pranit.helpdesk.event.TicketEventPublisher;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+@Profile("portfolio")
+public class TicketJournal implements TicketEventPublisher {
+  private final JdbcTemplate jdbc;
+
+  public TicketJournal(JdbcTemplate jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  public record Entry(long id, String type, String actor, Instant occurredAt) {}
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void publish(TicketEvent event) {
+    jdbc.update("""
+        insert into ticket_journal (ticket_id, actor_id, event_type, occurred_at)
+        values (?, ?, ?, ?)
+        """, event.getTicketId(), event.getActorId(), event.getType(),
+        Timestamp.from(event.getOccurredAt()));
+  }
+
+  public List<Entry> list(long ticketId, long customerId) {
+    return jdbc.query("""
+        select j.id, j.event_type, j.actor_id, j.occurred_at
+        from ticket_journal j join tickets t on t.id = j.ticket_id
+        where t.id = ? and t.requester_id = ?
+        order by j.id desc
+        """, (row, index) -> new Entry(row.getLong("id"), row.getString("event_type"),
+            row.getLong("actor_id") == customerId ? "Customer" : "Support agent",
+            row.getTimestamp("occurred_at").toInstant()), ticketId, customerId);
+  }
+}

@@ -12,7 +12,11 @@ spring:
     url: jdbc:h2:mem:portfolio;MODE=MySQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
+  sql:
+    init:
+      schema-locations: classpath:portfolio-journal.sql
   jpa:
+    defer-datasource-initialization: true
     hibernate:
       ddl-auto: create-drop
     open-in-view: false
