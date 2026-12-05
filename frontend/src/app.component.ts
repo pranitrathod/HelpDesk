@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Article, Bootstrap, Catalog, Comment, Priority, Status, Ticket } from './models';
+import { Article, Bootstrap, Catalog, Comment, HistoryEntry, Priority, Status, Ticket } from './models';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +17,9 @@ export class AppComponent implements OnInit {
 
   tickets: Ticket[] = [];
   comments: Comment[] = [];
+  history: HistoryEntry[] = [];
+  historyState: 'loading' | 'ready' | 'error' = 'loading';
+  private historyRequest = 0;
   catalog: Catalog[] = [];
   articles: Article[] = [];
   selected: Ticket | null = null;
@@ -106,6 +109,29 @@ export class AppComponent implements OnInit {
     ).length;
   }
 
+  get deadlineQueue(): Ticket[] {
+    return this.tickets
+      .filter(ticket => this.isActive(ticket))
+      .sort((a, b) => Date.parse(a.slaDueAt) - Date.parse(b.slaDueAt) || a.id - b.id);
+  }
+
+  async loadHistory(id: number): Promise<void> {
+    const request = ++this.historyRequest;
+    this.historyState = 'loading';
+    this.history = [];
+    try {
+      const entries = await firstValueFrom(
+        this.http.get<HistoryEntry[]>('/api/demo/tickets/' + id + '/history'),
+      );
+      if (this.selected?.id === id && request === this.historyRequest) {
+        this.history = entries;
+        this.historyState = 'ready';
+      }
+    } catch {
+      if (this.selected?.id === id && request === this.historyRequest) this.historyState = 'error';
+    }
+  }
+
   get visible(): Ticket[] {
     const search = this.query.toLowerCase().trim();
 
@@ -182,6 +208,7 @@ export class AppComponent implements OnInit {
       this.replyTo = null;
       this.nextStatus = 'IN_PROGRESS';
       this.notice = 'Ticket created.';
+      void this.loadHistory(ticket.id);
     } catch (error) {
       this.fail(error);
     } finally {
@@ -191,6 +218,7 @@ export class AppComponent implements OnInit {
 
   async select(ticket: Ticket): Promise<void> {
     this.selected = ticket;
+    void this.loadHistory(ticket.id);
     this.page = 'Tickets';
     this.comments = [];
     this.message = '';
@@ -226,8 +254,13 @@ export class AppComponent implements OnInit {
         }),
       );
 
-      this.replace(ticket);
-      this.notice = 'Ticket updated.';
+      const stillSelected = this.selected?.id === id;
+      this.tickets = this.tickets.map(item => item.id === id ? ticket : item);
+      if (stillSelected) {
+        this.selected = ticket;
+        this.notice = 'Ticket updated.';
+        void this.loadHistory(id);
+      }
     } catch (error) {
       this.fail(error);
     } finally {
@@ -253,6 +286,7 @@ export class AppComponent implements OnInit {
 
       if (this.selected?.id === id) {
         this.comments = [...this.comments, comment];
+        void this.loadHistory(id);
       }
 
       this.message = '';

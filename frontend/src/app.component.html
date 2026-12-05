@@ -2,12 +2,12 @@
   <aside>
     <div class="brand">
       <span class="logo">
-        ✦
+        H
       </span>
       <div>
-        HelpDesk AI
+        HelpDesk
         <small>
-          INTELLIGENT SUPPORT
+          SERVICE DESK
         </small>
       </div>
     </div>
@@ -38,10 +38,10 @@
     <header>
       <div>
         <div class="eyebrow">
-          CUSTOMER EXPERIENCE / {{page}}
+          Support workspace
         </div>
         <h1>
-          {{page}}
+          {{page === 'Overview' ? 'Operations overview' : page}}
         </h1>
       </div>
       <select aria-label="Demo workspace preview" [(ngModel)]="demoRole">
@@ -63,7 +63,7 @@
       <strong>
         Interactive sandbox
       </strong>
-      · Real Spring Boot API, isolated demo data. No real payments or personal information. Data resets on server restart.
+      · Your session has its own tickets. Use fictional details. Data resets on restart.
     </div>
     <p *ngIf="loading" role="status" class="panel">
       Connecting to the backend…
@@ -79,27 +79,21 @@
     </p>
     <ng-container *ngIf="ready && !loading">
       <section *ngIf="page==='Overview'">
-        <div class="aihero">
-          <small>
-            INTELLIGENCE WORKSPACE · SPRING BOOT
-          </small>
-          <h2>
-            Resolve smarter. Support faster.
-          </h2>
-          <p>
-            Analyze product complaints, identify urgency and discover suggested next steps.
-          </p>
-          <button (click)="navigate('AI Copilot')">
-            ✦ Open support copilot
-          </button>
-        </div>
-        <div class="intro">
-          <h2>
-            Support at a glance
-          </h2>
-          <p>
-            Manage product complaints and monitor ticket resolution.
-          </p>
+        <div class="spotlight">
+          <div>
+            <small>Next SLA deadline</small>
+            <ng-container *ngIf="deadlineQueue[0] as next; else clearQueue">
+              <h2>{{next.title}}</h2>
+              <p>#{{next.id}} · {{label(next.priority)}} priority · Due {{next.slaDueAt | date:'MMM d, HH:mm'}}</p>
+              <button (click)="select(next)">Review ticket <span aria-hidden="true">↗</span></button>
+            </ng-container>
+            <ng-template #clearQueue>
+              <h2>Queue cleared</h2>
+              <p>All tickets have been resolved or closed.</p>
+              <button (click)="navigate('Tickets')">View tickets</button>
+            </ng-template>
+          </div>
+          <div class="clock-face" aria-hidden="true"><i></i></div>
         </div>
         <div class="stats">
           <div class="panel">
@@ -160,20 +154,21 @@
           </div>
           <div class="panel">
             <h2>
-              Recent activity
+              SLA queue
             </h2>
-            <div *ngFor="let t of tickets.slice(0,5)" class="activity">
-              <button class="link" (click)="select(t)">
-                #{{t.id}} · {{t.title}}
-              </button>
-              <span class="pill" [attr.data-status]="t.status">
-                {{label(t.status)}}
-              </span>
+            <small>Active tickets by earliest deadline</small>
+            <div *ngFor="let t of deadlineQueue" class="activity">
+              <div>
+                <small>#{{t.id}} · Due {{t.slaDueAt | date:'MMM d, HH:mm'}}</small>
+                <button class="link" (click)="select(t)">{{t.title}}</button>
+              </div>
+              <span class="pill" [attr.data-priority]="t.priority">{{label(t.priority)}}</span>
             </div>
+            <p *ngIf="!deadlineQueue.length">No active tickets.</p>
           </div>
         </div>
       </section>
-      <section *ngIf="page==='Tickets'" class="panel">
+      <section *ngIf="page==='Tickets' && !selected" class="panel">
         <div class="toolbar">
           <input aria-label="Search tickets" placeholder="Search tickets…" [(ngModel)]="query">
           <select aria-label="Filter status" [(ngModel)]="filter">
@@ -245,7 +240,7 @@
             </h2>
           </div>
           <button (click)="selected=null">
-            Close details
+            Back to tickets
           </button>
         </div>
         <p>
@@ -274,6 +269,19 @@
             Update status
           </button>
         </div>
+        <section class="history" aria-label="Ticket history">
+          <h3>Ticket history</h3>
+          <small *ngIf="historyState === 'loading'" role="status">Loading history…</small>
+          <p *ngIf="historyState === 'error'" role="alert">
+            History could not be loaded. <button (click)="loadHistory(t.id)">Retry</button>
+          </p>
+          <ol *ngIf="historyState === 'ready'">
+            <li *ngFor="let event of history">
+              <strong>{{label(event.type.replace('TICKET_', ''))}}</strong>
+              <span>{{event.actor}} · {{event.occurredAt | date:'MMM d, HH:mm:ss'}}</span>
+            </li>
+          </ol>
+        </section>
         <h3>
           Conversation
         </h3>
@@ -488,7 +496,7 @@
         </span>
       </div>
       <p>
-        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses session ownership and CSRF protection, and logs domain events instead of sending to Kafka.
+        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses session ownership and CSRF protection, and writes ticket history in the same database transaction as each change.
       </p>
       <h3>
         Original backend capabilities

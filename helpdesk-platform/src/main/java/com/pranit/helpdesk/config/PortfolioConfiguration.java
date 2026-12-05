@@ -1,10 +1,8 @@
 package com.pranit.helpdesk.config;
 
-import com.pranit.helpdesk.event.TicketEventPublisher;
 import com.pranit.helpdesk.domain.*;
 import com.pranit.helpdesk.repository.*;
 import java.math.BigDecimal;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
@@ -25,12 +23,6 @@ public class PortfolioConfiguration {
       .formLogin(login -> login.disable())
       .httpBasic(basic -> basic.disable())
       .build();
-  }
-
-  @Bean
-  TicketEventPublisher portfolioEvents() {
-    var log = LoggerFactory.getLogger("PortfolioEvents");
-    return event -> log.info("Demo event {} for ticket {}", event.getType(), event.getTicketId());
   }
 
   @Bean

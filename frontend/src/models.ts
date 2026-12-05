@@ -44,3 +44,10 @@ export interface Bootstrap {
   catalog: Catalog[];
   articles: Article[];
 }
+
+export interface HistoryEntry {
+  id: number;
+  type: string;
+  actor: string;
+  occurredAt: string;
+}
