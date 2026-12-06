@@ -75,7 +75,10 @@ export class AppComponent implements OnInit {
   aiText = '';
   aiResult: Record<string, string> | null = null;
   aiBusy = false;
-  demoRole = 'Customer';
+  role = '';
+  get visibleNav(): string[] {
+    return this.nav.filter(item => item !== 'New ticket' || this.role === 'customer');
+  }
   paymentStatus = '';
 
   ngOnInit(): void {
@@ -88,6 +91,7 @@ export class AppComponent implements OnInit {
 
     try {
       const data = await firstValueFrom(this.http.get<Bootstrap>('/api/demo/bootstrap'));
+      this.role = data.role;
       this.csrf = data.csrfToken;
       this.tickets = data.tickets;
       this.catalog = data.catalog;

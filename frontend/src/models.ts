@@ -39,6 +39,7 @@ export interface Article {
 }
 
 export interface Bootstrap {
+  role: string;
   csrfToken: string;
   tickets: Ticket[];
   catalog: Catalog[];

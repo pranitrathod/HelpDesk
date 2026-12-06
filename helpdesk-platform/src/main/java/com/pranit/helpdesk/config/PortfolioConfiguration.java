@@ -14,13 +14,29 @@ import org.springframework.security.web.SecurityFilterChain;
 public class PortfolioConfiguration {
 
   @Bean
+  org.springframework.security.core.userdetails.UserDetailsService portfolioAccounts() {
+    var accounts = new org.springframework.security.provisioning.InMemoryUserDetailsManager();
+    var encoder = org.springframework.security.crypto.factory.PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    for (String role : java.util.List.of("CUSTOMER", "AGENT", "ADMIN")) {
+      String username = role.toLowerCase(java.util.Locale.ROOT);
+      accounts.createUser(org.springframework.security.core.userdetails.User.withUsername(username)
+          .password(encoder.encode("HelpDesk-" + username)).roles(role).build());
+    }
+    return accounts;
+  }
+
+  @Bean
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
-        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
-        .requestMatchers("/api/demo/**").permitAll()
+        .requestMatchers(HttpMethod.GET, "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
+        .requestMatchers(HttpMethod.PATCH, "/api/demo/tickets/*/assign").hasRole("ADMIN")
+        .requestMatchers(HttpMethod.PATCH, "/api/demo/tickets/*/status").hasAnyRole("AGENT", "ADMIN")
+        .requestMatchers(HttpMethod.POST, "/api/demo/tickets").hasRole("CUSTOMER")
+        .requestMatchers("/", "/index.html", "/api/demo/**").authenticated()
         .anyRequest().denyAll())
       .requestCache(cache -> cache.disable())
-      .formLogin(login -> login.disable())
+      .formLogin(login -> login.defaultSuccessUrl("/", true).permitAll())
+      .logout(logout -> logout.logoutSuccessUrl("/login").permitAll())
       .httpBasic(basic -> basic.disable())
       .build();
   }

@@ -39,7 +39,7 @@ public class PortfolioController {
 
   record Viewer(Long customer, Long agent) {}
 
-  record Bootstrap(String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
+  record Bootstrap(String role, String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
 
   private synchronized Viewer viewer(HttpSession session) {
     var existing = (Viewer) session.getAttribute("portfolioViewer");
@@ -94,9 +94,9 @@ public class PortfolioController {
 
   @GetMapping("/bootstrap")
 
-  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf) {
+  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf, java.security.Principal principal) {
     var viewer = viewer(session);
-    return new Bootstrap(csrf.getToken(), tickets.list(viewer.customer()), catalog.listActive(), articles.listPublished());
+    return new Bootstrap(principal.getName(), csrf.getToken(), tickets.list(viewer.customer()), catalog.listActive(), articles.listPublished());
   }
 
   @PostMapping("/tickets")

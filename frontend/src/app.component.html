@@ -8,7 +8,7 @@
       WORKSPACE
     </div>
     <nav>
-      <button *ngFor="let n of nav" (click)="navigate(n)" [class.current]="page===n" [attr.aria-current]="page === n ? 'page' : null">
+      <button *ngFor="let n of visibleNav" (click)="navigate(n)" [class.current]="page===n" [attr.aria-current]="page === n ? 'page' : null">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[n]"/></svg>
         {{n}}
       </button>
@@ -35,18 +35,9 @@
           {{page === 'Overview' ? 'Operations overview' : page}}
         </h1>
       </div>
-      <select aria-label="Demo workspace preview" [(ngModel)]="demoRole">
-        <option>
-          Customer
-        </option>
-        <option>
-          Admin preview
-        </option>
-        <option>
-          Agent preview
-        </option>
-      </select>
-      <button class="primary" (click)="navigate('New ticket')" [disabled]="!ready">
+      <strong>{{ role | titlecase }} workspace</strong>
+      <a href="/logout">Sign out</a>
+      <button *ngIf="role === 'customer'" class="primary" (click)="navigate('New ticket')" [disabled]="!ready">
         + New ticket
       </button>
     </header>
@@ -244,8 +235,8 @@
           </strong>
           {{label(t.status)}}
         </p>
-        <div class="toolbar">
-          <button [disabled]="busy || t.status==='CLOSED'" (click)="change('assign')">
+        <div class="toolbar" *ngIf="role === 'agent' || role === 'admin'">
+          <button *ngIf="role === 'admin'" [disabled]="busy || t.status==='CLOSED'" (click)="change('assign')">
             Assign demo agent
           </button>
           <select aria-label="New status" [(ngModel)]="nextStatus">
@@ -358,7 +349,7 @@
             Illustrative price
           </small>
           <p>
-            <button (click)="navigate('New ticket');title=c.name">
+            <button *ngIf="role === 'customer'" (click)="navigate('New ticket');title=c.name">
               Request support
             </button>
           </p>
@@ -452,9 +443,7 @@
           </p>
         </div>
       </section>
-      <p *ngIf="demoRole!=='Customer'" class="banner">
-        Role preview only: {{demoRole}}. This is not authenticated admin access.
-      </p>
+
     </ng-container>
     <section *ngIf="page==='Architecture'" class="panel">
       <h2>
