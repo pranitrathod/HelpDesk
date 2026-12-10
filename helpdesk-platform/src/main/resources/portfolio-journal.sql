@@ -6,3 +6,10 @@ create table ticket_journal (
   occurred_at timestamp with time zone not null
 );
 create index idx_journal_ticket_id on ticket_journal(ticket_id, id);
+
+create table ticket_requests (
+  requester_id bigint not null,
+  request_key varchar(80) not null,
+  ticket_id bigint not null references tickets(id),
+  primary key (requester_id, request_key)
+);

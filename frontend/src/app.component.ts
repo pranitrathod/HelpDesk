@@ -14,6 +14,7 @@ import { Article, Bootstrap, Catalog, Comment, HistoryEntry, Priority, Status, T
 export class AppComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private csrf = '';
+  private pendingCreation: { payload: string; key: string } | null = null;
 
   tickets: Ticket[] = [];
   comments: Comment[] = [];
@@ -210,11 +211,16 @@ export class AppComponent implements OnInit {
       priority: this.priority,
     };
 
+    const payload = JSON.stringify(request);
+    if (this.pendingCreation?.payload !== payload) {
+      this.pendingCreation = { payload, key: crypto.randomUUID() };
+    }
     try {
       const ticket = await firstValueFrom(
-        this.http.post<Ticket>('/api/demo/tickets', request, { headers: this.headers() }),
+        this.http.post<Ticket>('/api/demo/tickets', request, { headers: { ...this.headers(), 'Idempotency-Key': this.pendingCreation.key } }),
       );
 
+      this.pendingCreation = null;
       this.title = '';
       this.description = '';
       this.priority = 'MEDIUM';

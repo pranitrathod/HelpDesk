@@ -25,11 +25,13 @@ public class PortfolioController {
   private final KnowledgeBaseService articles;
 
   private final TicketJournal journal;
+  private final com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator;
   private final TicketRepository ticketRows;
 
   public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
-      TicketJournal journal, TicketRepository ticketRows) {
+      TicketJournal journal, TicketRepository ticketRows, com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator) {
     this.journal = journal;
+    this.creator = creator;
     this.ticketRows = ticketRows;
     this.tickets = tickets;
     this.users = users;
@@ -102,15 +104,10 @@ public class PortfolioController {
   @PostMapping("/tickets")
   @ResponseStatus(HttpStatus.CREATED)
 
-  public synchronized TicketResponse create(HttpSession session, @Valid @RequestBody CreateTicketRequest request) {
+  public TicketResponse create(HttpSession session, @Valid @RequestBody CreateTicketRequest request,
+      @RequestHeader(value = "Idempotency-Key", required = false) String key) {
     var viewer = viewer(session);
-    if (ticketRows.countByRequesterId(viewer.customer()) >= 12) {
-      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demo limit: 12 tickets per session.");
-    }
-    request.setLatitude(null);
-    request.setLongitude(null);
-    request.setAddress(null);
-    return tickets.create(viewer.customer(), request);
+    return creator.create(viewer.customer(), key, request);
   }
 
   @PatchMapping("/tickets/{id}/assign")
@@ -138,11 +135,11 @@ public class PortfolioController {
 
   @PostMapping("/tickets/{id}/comments")
 
-  public synchronized CommentResponse comment(HttpSession session, @PathVariable Long id, @Valid @RequestBody AddCommentRequest request) {
+  public synchronized CommentResponse comment(HttpSession session, @PathVariable Long id, @Valid @RequestBody AddCommentRequest request, java.security.Principal principal) {
     var viewer = owned(session, id);
     if (tickets.comments(id).size() >= 20) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demo comment limit reached.");
     }
-    return tickets.addComment(id, request, viewer.customer());
+    return tickets.addComment(id, request, "customer".equals(principal.getName()) ? viewer.customer() : viewer.agent());
   }
 }

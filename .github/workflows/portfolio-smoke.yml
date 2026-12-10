@@ -1,7 +1,8 @@
 name: Portfolio Docker smoke test
 on:
   push:
-    branches: ['portfolio/angular-demo']
+    branches: ['portfolio/angular-demo', 'upgrade/3d-reliability']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +12,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: helpdesk-platform/pom.xml
+      - name: Backend integration tests
+        run: mvn -B -f helpdesk-platform/pom.xml test
       - name: Build frontend and backend
         run: docker build -t helpdesk-portfolio:test .
       - name: Start demo and verify HTTP API
@@ -20,14 +29,23 @@ jobs:
           docker run -d --name helpdesk-demo -p 8080:8080 helpdesk-portfolio:test
           trap 'docker logs helpdesk-demo; docker rm -f helpdesk-demo' EXIT
           curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:8080/actuator/health
-          curl -fsS http://localhost:8080/ | grep -q 'app-root'
-          curl -fsS -c cookies.txt http://localhost:8080/api/demo/bootstrap > bootstrap.json
+          base=http://localhost:8080
+          curl -fsS -c cookies.txt "$base/login" > login.html
+          token=$(sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' login.html)
+          test -n "$token"
+          curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=customer" --data-urlencode "password=HelpDesk-customer" --data-urlencode "_csrf=$token" "$base/login"
+          curl -fsS -b cookies.txt "$base/" | grep -q 'app-root'
+          curl -fsS -b cookies.txt "$base/api/demo/bootstrap" > bootstrap.json
+          jq -e '.role == "customer"' bootstrap.json
           jq -e '.tickets | length >= 3' bootstrap.json
           csrf=$(jq -r '.csrfToken' bootstrap.json)
-          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' http://localhost:8080/api/demo/tickets > ticket.json
+          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' http://localhost:8080/api/demo/tickets > ticket.json
           jq -e '.status == "OPEN" and .priority == "HIGH"' ticket.json
           id=$(jq -r '.id' ticket.json)
-          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"IN_PROGRESS"}' "http://localhost:8080/api/demo/tickets/$id/status" | jq -e '.status == "IN_PROGRESS"'
+          retry=$(curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' "$base/api/demo/tickets" | jq -r '.id')
+          test "$retry" = "$id"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"IN_PROGRESS"}' "$base/api/demo/tickets/$id/status")
+          test "$code" = 403
           curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -d '{"message":"Fictional follow-up"}' "http://localhost:8080/api/demo/tickets/$id/comments" | jq -e '.message == "Fictional follow-up"'
-          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/tickets)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt http://localhost:8080/api/v1/tickets)
           test "$code" = 403

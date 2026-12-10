@@ -101,6 +101,18 @@ public class GlobalExceptionHandler {
             exception.getReason(), null));
   }
 
+  @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+  ResponseEntity<ApiError> concurrentWrite(Exception exception) {
+    return response(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
+        "This ticket is being updated. Refresh and try again.", null);
+  }
+
+  @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+  ResponseEntity<ApiError> integrityConflict(Exception exception) {
+    return response(HttpStatus.CONFLICT, "DATA_CONFLICT",
+        "This operation conflicts with existing data.", null);
+  }
+
   @ExceptionHandler(Exception.class)
   ResponseEntity<ApiError> unexpected(Exception exception) {
     log.error("Unhandled exception while processing request", exception);

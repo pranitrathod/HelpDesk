@@ -92,7 +92,7 @@ public class TicketServiceImpl implements TicketService {
   @Override
   public TicketResponse assign(
       Long id, AssignTicketRequest request, Long actorId) {
-    Ticket ticket = ticket(id);
+    Ticket ticket = lockedTicket(id);
     rejectClosed(ticket);
 
     AppUser agent = user(request.getAgentId());
@@ -109,7 +109,7 @@ public class TicketServiceImpl implements TicketService {
   @Override
   public TicketResponse updateStatus(
       Long id, UpdateStatusRequest request, Long actorId) {
-    Ticket ticket = ticket(id);
+    Ticket ticket = lockedTicket(id);
     transition(ticket.getStatus(), request.getStatus());
     ticket.changeStatus(request.getStatus());
     publish("TICKET_" + request.getStatus(), ticket, actorId);
@@ -119,7 +119,7 @@ public class TicketServiceImpl implements TicketService {
   @Override
   public CommentResponse addComment(
       Long id, AddCommentRequest request, Long authorId) {
-    Ticket ticket = ticket(id);
+    Ticket ticket = lockedTicket(id);
     AppUser author = user(authorId);
     TicketComment parent = null;
 
@@ -155,7 +155,7 @@ public class TicketServiceImpl implements TicketService {
   @Override
   public TicketPaymentResponse createPayment(
       Long id, CreateTicketPaymentRequest request, Long actorId) {
-    Ticket ticket = ticket(id);
+    Ticket ticket = lockedTicket(id);
 
     if (payments.findByTicketId(id).isPresent()) {
       throw new InvalidTicketStateException(
@@ -177,7 +177,7 @@ public class TicketServiceImpl implements TicketService {
 
   @Override
   public TicketPaymentResponse refund(Long id, Long actorId) {
-    Ticket ticket = ticket(id);
+    Ticket ticket = lockedTicket(id);
     TicketPayment payment =
         payments.findByTicketId(id)
             .orElseThrow(
@@ -191,6 +191,11 @@ public class TicketServiceImpl implements TicketService {
     payment.markRefunded();
     publish("PAYMENT_REFUNDED", ticket, actorId);
     return paymentDto(payment);
+  }
+
+  private Ticket lockedTicket(Long id) {
+    return tickets.findForUpdate(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Ticket", id));
   }
 
   private Ticket ticket(Long id) {

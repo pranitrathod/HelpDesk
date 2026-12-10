@@ -70,7 +70,14 @@
             </ng-template>
           </div>
           <div class="orbit-field" aria-hidden="true">
-            <div class="orbits"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="scene">
+              <div class="scene-grid"></div>
+              <div class="core-orbit orbit-one"></div><div class="core-orbit orbit-two"></div>
+              <div class="core-cube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="floating-metric metric-a"><span>ACTIVE</span><b>{{active}}</b></div>
+              <div class="floating-metric metric-b"><span>RESOLVED</span><b>{{resolved}}</b></div>
+              <div class="scene-caption">SERVICE CONTROL CENTER</div>
+            </div>
           </div>
         </div>
         <div class="stats">
