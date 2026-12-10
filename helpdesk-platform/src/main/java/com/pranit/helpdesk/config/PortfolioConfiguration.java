@@ -20,7 +20,7 @@ public class PortfolioConfiguration {
     for (String role : java.util.List.of("CUSTOMER", "AGENT", "ADMIN")) {
       String username = role.toLowerCase(java.util.Locale.ROOT);
       accounts.createUser(org.springframework.security.core.userdetails.User.withUsername(username)
-          .password(encoder.encode("HelpDesk-" + username)).roles(role).build());
+          .password(encoder.encode(username)).roles(role).build());
     }
     return accounts;
   }

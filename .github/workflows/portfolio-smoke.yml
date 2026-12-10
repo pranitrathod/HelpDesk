@@ -33,7 +33,7 @@ jobs:
           curl -fsS -c cookies.txt "$base/login" > login.html
           token=$(sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' login.html)
           test -n "$token"
-          curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=customer" --data-urlencode "password=HelpDesk-customer" --data-urlencode "_csrf=$token" "$base/login"
+          curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=customer" --data-urlencode "password=customer" --data-urlencode "_csrf=$token" "$base/login"
           curl -fsS -b cookies.txt "$base/" | grep -q 'app-root'
           curl -fsS -b cookies.txt "$base/api/demo/bootstrap" > bootstrap.json
           jq -e '.role == "customer"' bootstrap.json

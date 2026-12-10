@@ -15,3 +15,7 @@ Open http://localhost:8080. No payment keys or MySQL/Kafka services are required
 For development, run `mvn spring-boot:run -Dspring-boot.run.profiles=portfolio` inside helpdesk-platform, then `npm install && npm start` inside frontend. Open http://localhost:4200.
 
 The Java 17 package and Angular production build were tested together locally. Browser checks covered assignment, comments, resolution, history, the next SLA deadline, session isolation and a mobile viewport. The hosted service requires a separate deployment check.
+
+## Demo access
+
+Use `customer / customer`, `agent / agent`, or `admin / admin`. These intentionally simple credentials are for the isolated portfolio profile only, never production.
