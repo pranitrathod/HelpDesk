@@ -632,3 +632,7 @@ nav button.current { background: linear-gradient(120deg,#3d4e8b,#29345b); box-sh
 @keyframes float-card { 50% {transform:translateY(-8px);} }
 @media(max-width:760px){.spotlight{min-height:340px;align-items:flex-start;padding-bottom:155px}.spotlight > div:first-child{max-width:100%}.orbit-field{inset:auto 0 0;height:150px;opacity:1}.scene{transform:scale(.72);transform-origin:center}.floating-metric{top:30%;bottom:auto}.scene-caption{bottom:0}.stats{margin-top:25px}.stats .panel{min-width:0}}
 @media(prefers-reduced-motion:reduce){.core-cube,.floating-metric{animation:none}.stats .panel,.primary,.track div{transition:none}}
+
+.investigation {margin: 16px 0;}
+.investigation label {display:block;margin-top:1rem;}
+.investigation textarea {display:block;width:100%;margin:.5rem 0;}

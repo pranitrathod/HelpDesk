@@ -375,6 +375,29 @@
           </p>
         </details>
       </section>
+      <section *ngIf="page==='Investigations'">
+        <div class="panel">
+          <h2>Incident investigations</h2>
+          <p>Review related checkout reports, check the evidence, and record your decision.</p>
+          <button class="primary" (click)="loadInvestigations()" [disabled]="investigating || busy">{{investigating ? 'Retrieving evidence…' : 'Refresh evidence'}}</button>
+        </div>
+        <ng-container *ngIf="board as b">
+          <article class="panel investigation" *ngFor="let i of b.incidents">
+            <small>{{i.decision}} · {{i.reports.length}} related reports</small>
+            <h2>{{i.runbook.title}}</h2>
+            <p>{{i.brief.hypothesis}}</p>
+            <ul><li *ngFor="let t of i.reports"><strong>#{{t.id}} {{t.title}}</strong> — {{t.description}}</li></ul>
+            <h3>Next check</h3><p>{{i.brief.nextCheck}}</p>
+            <small>{{i.brief.sources.join(' · ')}} · {{i.brief.mode}} · Redis {{i.cache}}</small>
+            <label [attr.for]="'finding-'+i.revision">Investigation notes</label>
+            <textarea [id]="'finding-'+i.revision" rows="2" maxlength="1000" [(ngModel)]="findings[i.revision]"></textarea>
+            <div><button class="primary" [disabled]="busy || investigating" (click)="review(i,'ACCEPTED')">Accept grouping</button>
+            <button [disabled]="busy || investigating" (click)="review(i,'REJECTED')">Reject grouping</button></div>
+          </article>
+          <p class="panel" *ngIf="!b.incidents.length">No related checkout reports in the current time window.</p>
+          <div class="panel"><h3>Separate reports</h3><p *ngFor="let t of b.separate">#{{t.id}} · {{t.title}}</p></div>
+        </ng-container>
+      </section>
       <section *ngIf="page==='AI Copilot'" class="panel">
         <div class="aihero">
           <small>
@@ -384,7 +407,7 @@
             Support Copilot
           </h2>
           <p>
-            Rule-based Java analysis, not generative AI. Use fictional complaints only.
+            Describe a complaint to find its nearest support category using a pretrained language embedding model. Priority and escalation follow support rules.
           </p>
         </div>
         <label>

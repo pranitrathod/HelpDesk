@@ -22,9 +22,15 @@ public class TicketJournal implements TicketEventPublisher {
 
   public record Entry(long id, String type, String actor, Instant occurredAt) {}
 
+  @org.springframework.beans.factory.annotation.Value("${helpdesk.investigations.outbox:false}")
+  private boolean outboxEnabled;
+
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void publish(TicketEvent event) {
+    if (outboxEnabled && "TICKET_CREATED".equals(event.getType())) {
+      jdbc.update("insert into incident_outbox(ticket_id) values (?)", event.getTicketId());
+    }
     jdbc.update("""
         insert into ticket_journal (ticket_id, actor_id, event_type, occurred_at)
         values (?, ?, ?, ?)

@@ -1,0 +1,70 @@
+package com.pranit.helpdesk.portfolio;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.util.backoff.FixedBackOff;
+
+@Component
+@EnableScheduling
+@Profile("investigator")
+public class SemanticIndex {
+    private static final String TOPIC = "helpdesk.investigation.ticket-created.v1";
+    private final JdbcTemplate jdbc;
+    private final EmbeddingModel embeddings;
+    private final KafkaTemplate<String, String> kafka;
+
+    public SemanticIndex(JdbcTemplate jdbc, EmbeddingModel embeddings, KafkaTemplate<String, String> kafka) {
+        this.jdbc = jdbc;
+        this.embeddings = embeddings;
+        this.kafka = kafka;
+    }
+
+    @Bean
+    NewTopic investigationTopic() {
+        return TopicBuilder.name(TOPIC).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    DefaultErrorHandler retryIndexing() {
+        return new DefaultErrorHandler(new FixedBackOff(5000L, Long.MAX_VALUE));
+    }
+
+    @Scheduled(fixedDelay=2000L)
+    public void relay() throws Exception {
+        for (Long id : this.jdbc.queryForList("select ticket_id from incident_outbox order by ticket_id limit 32", Long.class)) {
+            this.kafka.send(TOPIC, id.toString(), id.toString()).get(5L, TimeUnit.SECONDS);
+            this.jdbc.update("delete from incident_outbox where ticket_id=?", new Object[]{id});
+        }
+    }
+
+    @KafkaListener(topics={"helpdesk.investigation.ticket-created.v1"}, groupId="helpdesk-investigation-v1")
+    public void index(String message) {
+        long id = Long.parseLong(message);
+        if (this.jdbc.queryForObject("select count(*) from incident_vectors where ticket_id=?", Integer.class, new Object[]{id}) > 0) {
+            return;
+        }
+        List<String> texts = this.jdbc.queryForList("select concat(title, ' ', description) from tickets where id=?", String.class, new Object[]{id});
+        if (texts.isEmpty()) {
+            return;
+        }
+        float[] vector = this.embeddings.embed(texts.get(0));
+        this.jdbc.update("insert into incident_vectors(ticket_id, embedding) values (?, cast(? as vector)) on conflict do nothing", new Object[]{id, Arrays.toString(vector)});
+    }
+
+    boolean similar(long owner, long first, long second) {
+        return Boolean.TRUE.equals(this.jdbc.queryForObject("select exists(select 1 from incident_vectors a join tickets ta on ta.id=a.ticket_id,\n    incident_vectors b join tickets tb on tb.id=b.ticket_id\n    where ta.requester_id=? and tb.requester_id=? and a.ticket_id=? and b.ticket_id=?\n    and (a.embedding <=> b.embedding) <= 0.65)\n", Boolean.class, new Object[]{owner, owner, first, second}));
+    }
+}

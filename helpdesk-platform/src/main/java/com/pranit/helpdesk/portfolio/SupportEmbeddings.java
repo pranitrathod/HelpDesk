@@ -1,0 +1,99 @@
+package com.pranit.helpdesk.portfolio;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.text.Normalizer;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/** WordPiece encoding and mean pooling for the pinned, 64-dimensional Potion model. */
+@Component
+@Profile("portfolio")
+public class SupportEmbeddings {
+  private static final int WIDTH = 64;
+  private static final Pattern WORD = Pattern.compile("[a-z0-9]+|[^\\s\\p{L}\\p{N}]");
+  private final Map<String, Integer> vocabulary = new HashMap<>();
+  private final FloatBuffer weights;
+  private final Map<String, float[]> routes = new java.util.LinkedHashMap<>();
+
+  public SupportEmbeddings(@Value("${helpdesk.model.path:}") String directory) throws IOException {
+    if (directory.isBlank()) {
+      weights = null;
+      return;
+    }
+    Path root = Path.of(directory);
+    for (String token : Files.readAllLines(root.resolve("vocab.txt"))) {
+      vocabulary.put(token, vocabulary.size());
+    }
+    ByteBuffer file = ByteBuffer.wrap(Files.readAllBytes(root.resolve("model.safetensors"))).order(ByteOrder.LITTLE_ENDIAN);
+    int headerLength = Math.toIntExact(file.getLong());
+    file.position(8 + headerLength);
+    weights = file.slice().order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+    if (weights.remaining() != WIDTH * vocabulary.size()) throw new IOException("Unexpected model shape");
+    routes.put("Billing", encode("billing payment refund transaction bank charged debit credit invoice duplicate charge money"));
+    routes.put("Delivery", encode("delivery shipment courier parcel tracking late package never arrived shipping delayed logistics"));
+    routes.put("Product defect", encode("broken device defective damaged hardware faulty product malfunction replacement repair won't power on"));
+    routes.put("General support", encode("general question account access help information settings instructions"));
+  }
+
+  public boolean available() { return weights != null; }
+
+  private float[] encode(String text) {
+    float[] result = new float[WIDTH];
+    String normalized = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+    var words = WORD.matcher(normalized);
+    while (words.find()) {
+      String word = words.group();
+      if (word.length() > 100) continue;
+      int[] ids = new int[word.length()];
+      int count = 0;
+      for (int start = 0; start < word.length();) {
+        int end = word.length();
+        Integer id = null;
+        while (end > start) {
+          id = vocabulary.get((start == 0 ? "" : "##") + word.substring(start, end));
+          if (id != null) break;
+          end--;
+        }
+        if (id == null) { count = 0; break; }
+        ids[count++] = id;
+        start = end;
+      }
+      for (int n = 0; n < count; n++)
+        for (int i = 0; i < WIDTH; i++) result[i] += weights.get(ids[n] * WIDTH + i);
+    }
+    double norm = Math.sqrt(dot(result, result));
+    if (norm > 0) for (int i = 0; i < WIDTH; i++) result[i] /= norm;
+    return result;
+  }
+
+  private static double dot(float[] a, float[] b) {
+    double score = 0;
+    for (int i = 0; i < WIDTH; i++) score += a[i] * b[i];
+    return score;
+  }
+
+  public double similarity(String first, String second) {
+    return dot(encode(first), encode(second));
+  }
+
+  public String route(String complaint) {
+    float[] query = encode(complaint);
+    String best = "General support";
+    double threshold = 0.2;
+    for (var route : routes.entrySet()) {
+      double score = dot(query, route.getValue());
+      if (score > threshold) { threshold = score; best = route.getKey(); }
+    }
+    return best;
+  }
+}

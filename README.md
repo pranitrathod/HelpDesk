@@ -26,7 +26,9 @@ The demo profile uses an in-memory H2 database and sample data. It does not need
 - Customer feedback and payment gateway abstractions
 - Angular dashboard, ticket search and complaint classification
 
-The complaint classifier uses keyword rules in Java; it does not call an LLM. Payment checkout and role switching in the public UI are simulations, not real transactions or authentication.
+The Docker portfolio runs a 64-dimensional pretrained Potion embedding model inside the JVM. The copilot routes complaints by cosine similarity. The agent investigation board groups checkout reports within 30 minutes, ranks ticket and runbook evidence, and records a human decision against its evidence revision. Redis caches each session-scoped brief for 15 minutes. Log in as `agent` / `agent` to try Investigations. The demo uses an in-memory database and a loopback-only Redis process.
+
+The optional `portfolio,investigator` profile requires PostgreSQL with pgvector, Kafka, Redis and an OpenAI API key. It adds asynchronous indexing through a transactional outbox and Spring AI briefs with validated source IDs. The public portfolio runs local inference. Model weights and vocabulary come from [minishlab/potion-base-2M](https://huggingface.co/minishlab/potion-base-2M), pinned and checked during the Docker build.
 
 ## Two-minute demo
 

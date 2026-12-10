@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/helpdesk
+    username: helpdesk
+    password: ${DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:portfolio-journal.sql,classpath:investigator-vectors.sql
+  jpa:
+    hibernate:
+      ddl-auto: update
+  data:
+    redis:
+      host: redis
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      auto-offset-reset: earliest
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.1
+          response-format:
+            type: JSON_OBJECT
+      embedding:
+        options:
+          model: text-embedding-3-small
+    retry:
+      max-attempts: 1
+helpdesk:
+  investigations:
+    outbox: true
+    cache: true

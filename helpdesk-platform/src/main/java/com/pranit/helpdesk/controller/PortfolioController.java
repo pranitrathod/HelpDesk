@@ -5,6 +5,7 @@ import com.pranit.helpdesk.dto.*;
 import com.pranit.helpdesk.repository.UserRepository;
 import com.pranit.helpdesk.service.*;
 import com.pranit.helpdesk.portfolio.TicketJournal;
+import com.pranit.helpdesk.portfolio.InvestigationService;
 import com.pranit.helpdesk.repository.TicketRepository;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -24,12 +25,14 @@ public class PortfolioController {
   private final ServiceCatalogService catalog;
   private final KnowledgeBaseService articles;
 
+  private final InvestigationService investigations;
   private final TicketJournal journal;
   private final com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator;
   private final TicketRepository ticketRows;
 
   public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
-      TicketJournal journal, TicketRepository ticketRows, com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator) {
+      TicketJournal journal, TicketRepository ticketRows, com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator, InvestigationService investigations) {
+    this.investigations = investigations;
     this.journal = journal;
     this.creator = creator;
     this.ticketRows = ticketRows;
@@ -59,7 +62,22 @@ public class PortfolioController {
     seed(viewer, "Wireless headphones not charging", "Charging indicator remains off after trying another cable.", Priority.HIGH, TicketStatus.OPEN);
     seed(viewer, "Replacement request for damaged keyboard", "Packaging was damaged and two keys are unresponsive.", Priority.MEDIUM, TicketStatus.IN_PROGRESS);
     seed(viewer, "Warranty eligibility for a monitor", "Confirm warranty coverage for a display issue.", Priority.LOW, TicketStatus.RESOLVED);
+    seed(viewer, "Money left my account", "UPI debit succeeded on Android but the order is pending.", Priority.HIGH, TicketStatus.OPEN);
+    seed(viewer, "Paid twice at checkout", "The web checkout kept spinning after I approved the UPI payment.", Priority.HIGH, TicketStatus.OPEN);
+    seed(viewer, "No order confirmation", "UPI payment succeeded on Android. My order is missing.", Priority.HIGH, TicketStatus.OPEN);
+    seed(viewer, "My refund is still pending", "The returned order was collected but the refund has not appeared.", Priority.MEDIUM, TicketStatus.OPEN);
     return viewer;
+  }
+
+  @GetMapping("/investigations")
+  public InvestigationService.Board investigations(HttpSession session) {
+    return investigations.board(viewer(session).customer());
+  }
+
+  @PostMapping("/investigations/review")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void review(HttpSession session, @RequestBody InvestigationService.Review review) {
+    investigations.review(viewer(session).customer(), review);
   }
 
   private void seed(Viewer viewer, String title, String description, Priority priority, TicketStatus status) {

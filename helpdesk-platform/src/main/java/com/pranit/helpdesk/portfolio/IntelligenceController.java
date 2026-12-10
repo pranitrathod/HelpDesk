@@ -13,13 +13,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo/intelligence")
 public class IntelligenceController {
 
+  private final SupportEmbeddings embeddings;
+
+  public IntelligenceController(SupportEmbeddings embeddings) { this.embeddings = embeddings; }
+
   public record Complaint(String text) {}
 
   @PostMapping
   public Map<String, String> analyze(@RequestBody Complaint complaint) {
     String text = complaint.text() == null ? "" : complaint.text().toLowerCase(Locale.ROOT);
 
-    String category = classifyCategory(text);
+    if (text.isBlank() || text.length() > 4000) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Enter 1–4000 characters.");
+    String category = embeddings.available() ? embeddings.route(text) : classifyCategory(text);
     String priority = classifyPriority(text);
     String sentiment = containsAny(text, "angry|frustrated|terrible|unacceptable")
         ? "Frustrated" : "Neutral";
@@ -29,7 +34,7 @@ public class IntelligenceController {
         "priority", priority,
         "sentiment", sentiment,
         "suggestion", suggestedAction(category, priority),
-        "mode", "Rule-based Java engine; no LLM");
+        "mode", embeddings.available() ? "Potion embeddings · cosine similarity" : "Keyword routing");
   }
 
   private String classifyCategory(String text) {

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Article, Bootstrap, Catalog, Comment, HistoryEntry, Priority, Status, Ticket } from './models';
+import { Incident, InvestigationBoard, Article, Bootstrap, Catalog, Comment, HistoryEntry, Priority, Status, Ticket } from './models';
 
 @Component({
   selector: 'app-root',
@@ -51,6 +51,7 @@ export class AppComponent implements OnInit {
   ];
   readonly icons: Record<string, string> = {
     Overview: 'M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z',
+    Investigations: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
     'AI Copilot': 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
     Tickets: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z M15 8v2m0 4v2',
     'New ticket': 'M4 4h16v16H4z M8 12h8m-4-4v8',
@@ -64,6 +65,7 @@ export class AppComponent implements OnInit {
   };
   readonly nav = [
     'Overview',
+    'Investigations',
     'AI Copilot',
     'Tickets',
     'New ticket',
@@ -78,7 +80,7 @@ export class AppComponent implements OnInit {
   aiBusy = false;
   role = '';
   get visibleNav(): string[] {
-    return this.nav.filter(item => item !== 'New ticket' || this.role === 'customer');
+    return this.nav.filter(item => (item !== 'New ticket' || this.role === 'customer') && (item !== 'Investigations' || ['agent','admin'].includes(this.role)));
   }
   paymentStatus = '';
 
@@ -168,9 +170,42 @@ export class AppComponent implements OnInit {
 
   navigate(page: string): void {
     this.page = page;
+    if (page === 'Investigations') void this.loadInvestigations();
     this.selected = null;
     this.notice = '';
     this.error = '';
+  }
+
+  board: InvestigationBoard | null = null;
+  investigating = false;
+  findings: Record<string, string> = {};
+
+  async loadInvestigations(): Promise<void> {
+    if (this.investigating) return;
+    this.investigating = true;
+    this.error = '';
+    try {
+      this.board = await firstValueFrom(this.http.get<InvestigationBoard>('/api/demo/investigations'));
+      for (const incident of this.board.incidents) this.findings[incident.revision] ??= incident.finding;
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.investigating = false;
+    }
+  }
+
+  async review(incident: Incident, decision: string): Promise<void> {
+    this.busy = true;
+    try {
+      await firstValueFrom(this.http.post('/api/demo/investigations/review',
+        { revision: incident.revision, decision, finding: this.findings[incident.revision] || '' },
+        { headers: this.headers() }));
+      await this.loadInvestigations();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   async analyze(): Promise<void> {

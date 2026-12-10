@@ -52,3 +52,19 @@ export interface HistoryEntry {
   actor: string;
   occurredAt: string;
 }
+
+export interface Incident {
+  revision: string;
+  reports: Ticket[];
+  runbook: Article;
+  brief: { hypothesis: string; nextCheck: string; sources: string[]; mode: string };
+  decision: string;
+  finding: string;
+  cache: string;
+}
+
+export interface InvestigationBoard {
+  incidents: Incident[];
+  separate: Ticket[];
+  retrieval: string;
+}

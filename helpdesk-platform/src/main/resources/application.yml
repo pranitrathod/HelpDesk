@@ -9,6 +9,21 @@ helpdesk:
       merchant-id: ${JUSPAY_MERCHANT_ID:}
       api-key: ${JUSPAY_API_KEY:}
 spring:
+  ai:
+    model:
+      chat: none
+      embedding: none
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+  data:
+    redis:
+      repositories:
+        enabled: false
+      connect-timeout: 500ms
+      timeout: 500ms
   application:
     name: helpdesk-platform
   datasource:

@@ -29,6 +29,7 @@ public class PortfolioConfiguration {
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.GET, "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
+        .requestMatchers("/api/demo/investigations", "/api/demo/investigations/**").hasAnyRole("AGENT", "ADMIN")
         .requestMatchers(HttpMethod.PATCH, "/api/demo/tickets/*/assign").hasRole("ADMIN")
         .requestMatchers(HttpMethod.PATCH, "/api/demo/tickets/*/status").hasAnyRole("AGENT", "ADMIN")
         .requestMatchers(HttpMethod.POST, "/api/demo/tickets").hasRole("CUSTOMER")
@@ -44,11 +45,24 @@ public class PortfolioConfiguration {
   @Bean
   ApplicationRunner portfolioCatalog(ServiceCatalogRepository catalog, KnowledgeArticleRepository articles) {
     return args -> {
-      catalog.save(new ServiceCatalogItem("WARRANTY", "Warranty assistance", "Get help with a defective purchase.", "Product support", BigDecimal.ZERO));
-      catalog.save(new ServiceCatalogItem("REPAIR", "Device diagnosis", "Request a technical assessment.", "Repairs", new BigDecimal("499")));
-      catalog.save(new ServiceCatalogItem("RETURN", "Return or replacement", "Understand eligibility for a replacement.", "Orders", BigDecimal.ZERO));
-      articles.save(new KnowledgeArticle("warranty", "How to request warranty support", "Find the steps to raise a warranty claim.", "Keep your order reference and describe the product issue. Create a support ticket with the relevant priority.", true));
-      articles.save(new KnowledgeArticle("returns", "Track a replacement request", "Understand your ticket status.", "Open your ticket to see its current status, SLA deadline and support conversation.", true));
+      if (!catalog.existsByCodeIgnoreCase("WARRANTY")) {
+        catalog.save(new ServiceCatalogItem("WARRANTY", "Warranty assistance", "Get help with a defective purchase.", "Product support", BigDecimal.ZERO));
+      }
+      if (!catalog.existsByCodeIgnoreCase("REPAIR")) {
+        catalog.save(new ServiceCatalogItem("REPAIR", "Device diagnosis", "Request a technical assessment.", "Repairs", new BigDecimal("499")));
+      }
+      if (!catalog.existsByCodeIgnoreCase("RETURN")) {
+        catalog.save(new ServiceCatalogItem("RETURN", "Return or replacement", "Understand eligibility for a replacement.", "Orders", BigDecimal.ZERO));
+      }
+      if (!articles.existsBySlugIgnoreCase("payment-callbacks")) {
+        articles.save(new KnowledgeArticle("payment-callbacks", "Investigate delayed checkout confirmations", "Reconcile successful debits with order confirmations.", "Compare provider confirmations with received payment callbacks during the reported interval. Trace one affected order before retrying any payment.", true));
+      }
+      if (!articles.existsBySlugIgnoreCase("warranty")) {
+        articles.save(new KnowledgeArticle("warranty", "How to request warranty support", "Find the steps to raise a warranty claim.", "Keep your order reference and describe the product issue. Create a support ticket with the relevant priority.", true));
+      }
+      if (!articles.existsBySlugIgnoreCase("returns")) {
+        articles.save(new KnowledgeArticle("returns", "Track a replacement request", "Understand your ticket status.", "Open your ticket to see its current status, SLA deadline and support conversation.", true));
+      }
     };
   }
 }
