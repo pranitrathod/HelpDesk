@@ -5,6 +5,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LocalModelTest {
+  @Test void billingDoesNotRetrieveWarranty() {
+    assertFalse(IntelligenceController.eligible("Billing","warranty","charged twice"));
+    assertTrue(IntelligenceController.eligible("Billing","duplicate-charge","charged twice"));
+    assertFalse(IntelligenceController.eligible("Billing","payment-callbacks","charged twice"));
+  }
   @Test void normalizedVectors() {
     float[] x = new float[64], y = new float[64];
     x[0] = y[1] = 1;

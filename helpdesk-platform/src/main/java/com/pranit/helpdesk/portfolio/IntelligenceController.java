@@ -29,6 +29,7 @@ public class IntelligenceController {
     double best = 0.42;
     String result = fallback;
     for (var article : articles.findByPublishedTrueOrderByUpdatedAtDesc()) {
+      if (!eligible(category, article.getSlug(), text)) continue;
       double score = embeddings.similarity(text, article.getTitle() + " " + article.getSummary());
       if (score > best) {
         best = score;
@@ -36,6 +37,17 @@ public class IntelligenceController {
       }
     }
     return result;
+  }
+
+  static boolean eligible(String category, String slug, String text) {
+    return switch (category) {
+      case "Billing" -> "duplicate-charge".equals(slug)
+          ? text.matches("(?s).*(duplicate|twice|double|two charges).*")
+          : "payment-callbacks".equals(slug) && text.matches("(?s).*(pending|missing|confirmation|checkout).*");
+      case "Product defect" -> "warranty".equals(slug);
+      case "Delivery" -> "returns".equals(slug) && text.matches("(?s).*(replacement|return).*");
+      default -> false;
+    };
   }
 
   public record Complaint(String text) {}

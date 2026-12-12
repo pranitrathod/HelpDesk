@@ -54,6 +54,11 @@ public class PortfolioConfiguration {
       if (!catalog.existsByCodeIgnoreCase("RETURN")) {
         catalog.save(new ServiceCatalogItem("RETURN", "Return or replacement", "Understand eligibility for a replacement.", "Orders", BigDecimal.ZERO));
       }
+      if (!articles.existsBySlugIgnoreCase("duplicate-charge")) {
+        articles.save(new KnowledgeArticle("duplicate-charge", "Duplicate payment charged twice",
+            "Check duplicate bank charges for a single order.",
+            "Compare the two transaction references with the order. Check whether both charges settled before escalating the duplicate to billing. Do not ask for card numbers or PINs.", true));
+      }
       if (!articles.existsBySlugIgnoreCase("payment-callbacks")) {
         articles.save(new KnowledgeArticle("payment-callbacks", "Investigate delayed checkout confirmations", "Reconcile successful debits with order confirmations.", "Compare provider confirmations with received payment callbacks during the reported interval. Trace one affected order before retrying any payment.", true));
       }
