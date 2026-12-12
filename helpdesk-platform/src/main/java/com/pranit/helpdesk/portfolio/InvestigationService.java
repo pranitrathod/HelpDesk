@@ -98,7 +98,7 @@ public class InvestigationService {
             }
             incidents.add(new Incident(rev, group, runbook, brief, cache, state.decision(), state.finding()));
         }
-        return new Board(incidents, reports.stream().filter(t -> !linked.contains(t.getId())).toList(), semantic == null ? "Workflow and time window" : "Workflow, time window and pgvector similarity");
+        return new Board(incidents, reports.stream().filter(t -> !linked.contains(t.getId())).toList(), semantic == null ? "Workflow and time window" : "Workflow, time window and " + semantic.method());
     }
 
     private Brief generate(List<TicketResponse> group, ArticleResponse book) {
@@ -131,7 +131,7 @@ public class InvestigationService {
                 .max(java.util.Comparator.comparingDouble(line -> embeddings.similarity(line, lead.getDescription())))
                 .orElse(book.getContent());
             return new Brief("Investigate the reported symptom: " + lead.getTitle() + ".",
-                check, List.of("T-" + lead.getId(), article), "Potion semantic retrieval");
+                check, List.of("T-" + lead.getId(), article), "Spring AI · Potion retrieval");
         }
         return new Brief("Payment confirmation may be delayed. The reports alone cannot identify the cause.", book.getContent(), sources, model == null ? "Runbook guidance" : "Model unavailable");
     }

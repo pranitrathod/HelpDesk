@@ -15,7 +15,28 @@ public class IntelligenceController {
 
   private final SupportEmbeddings embeddings;
 
-  public IntelligenceController(SupportEmbeddings embeddings) { this.embeddings = embeddings; }
+  private final com.pranit.helpdesk.repository.KnowledgeArticleRepository articles;
+
+  public IntelligenceController(SupportEmbeddings embeddings,
+      com.pranit.helpdesk.repository.KnowledgeArticleRepository articles) {
+    this.embeddings = embeddings;
+    this.articles = articles;
+  }
+
+  private String guidance(String text, String category, String priority) {
+    String fallback = suggestedAction(category, priority);
+    if (!embeddings.available() || "CRITICAL".equals(priority)) return fallback;
+    double best = 0.42;
+    String result = fallback;
+    for (var article : articles.findByPublishedTrueOrderByUpdatedAtDesc()) {
+      double score = embeddings.similarity(text, article.getTitle() + " " + article.getSummary());
+      if (score > best) {
+        best = score;
+        result = article.getContent() + " (KB-" + article.getId() + " · " + article.getTitle() + ")";
+      }
+    }
+    return result;
+  }
 
   public record Complaint(String text) {}
 
@@ -33,8 +54,8 @@ public class IntelligenceController {
         "category", category,
         "priority", priority,
         "sentiment", sentiment,
-        "suggestion", suggestedAction(category, priority),
-        "mode", embeddings.available() ? "Potion embeddings · cosine similarity" : "Keyword routing");
+        "suggestion", guidance(text, category, priority),
+        "mode", embeddings.available() ? "Spring AI · Potion embeddings · cosine similarity" : "Keyword routing");
   }
 
   private String classifyCategory(String text) {

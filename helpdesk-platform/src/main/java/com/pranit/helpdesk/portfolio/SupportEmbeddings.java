@@ -1,6 +1,8 @@
 package com.pranit.helpdesk.portfolio;
 
 import java.io.IOException;
+import org.springframework.ai.embedding.*;
+import org.springframework.ai.document.Document;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -47,6 +49,24 @@ public class SupportEmbeddings {
 
   public boolean available() { return weights != null; }
 
+  // Keep the local adapter separate from the optional OpenAI bean used for pgvector.
+  private final EmbeddingModel model = new EmbeddingModel() {
+    @Override public int dimensions() { return WIDTH; }
+
+    @Override public float[] embed(Document document) { return embed(document.getText()); }
+
+    @Override public EmbeddingResponse call(EmbeddingRequest request) {
+      if (!available()) throw new IllegalStateException("Potion model not loaded");
+      var results = new java.util.ArrayList<Embedding>();
+      for (String text : request.getInstructions()) {
+        results.add(new Embedding(encode(text), results.size()));
+      }
+      return new EmbeddingResponse(results);
+    }
+  };
+
+  float[] vector(String text) { return model.embed(text); }
+
   private float[] encode(String text) {
     float[] result = new float[WIDTH];
     String normalized = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
@@ -83,11 +103,11 @@ public class SupportEmbeddings {
   }
 
   public double similarity(String first, String second) {
-    return dot(encode(first), encode(second));
+    return dot(vector(first), vector(second));
   }
 
   public String route(String complaint) {
-    float[] query = encode(complaint);
+    float[] query = vector(complaint);
     String best = "General support";
     double threshold = 0.2;
     for (var route : routes.entrySet()) {

@@ -1,21 +1,20 @@
-# HelpDesk interactive portfolio
+# Deployment notes
 
-The Angular 20 UI is built into the existing Java 17 Spring Boot application by the root Dockerfile. The portfolio profile uses the existing service layer and H2 in-memory persistence, seeded fictional tickets, session ownership and CSRF protection. The portfolio event publisher writes each ticket event to an H2 journal inside the transaction that changed the ticket. Real payment and original API routes are blocked. No real customer information should be entered. Data resets when the instance restarts. Session creation and mutations have basic capacity limits; this is not production authentication or abuse prevention.
+Render builds Dockerfile from portfolio/angular-demo. Health check is /actuator/health. Redis binds only to loopback unless a separate Redis host or URL is configured. Render free services can sleep. The hosted application has no external Kafka or MySQL connection by default.
 
-## Deploy free on Render
-Create a Web Service from this GitHub repository, choose branch `portfolio/angular-demo`, Docker runtime, repository root, Free instance, and health check `/actuator/health`. The Dockerfile enables the portfolio profile. The root render.yaml is also supplied for Blueprint deployment. Use the URL assigned by Render, not a guessed subdomain. Free instances may sleep and restart. Check logs and test opening the dashboard, creating a ticket, changing status and posting a comment before sharing the link.
+For a hosted full stack, provision an isolated MySQL database and Kafka cluster, set SPRING_PROFILES_ACTIVE=portfolio,mysql-stream and configure DB_URL, DB_USERNAME, DB_PASSWORD and KAFKA_BOOTSTRAP_SERVERS as service secrets. Use TLS and the broker provider’s Spring Kafka authentication settings. Never point the demo at production data. The mysql-stream profile uses Hibernate update and mysql-journal.sql. The optional investigator profile is a separate PostgreSQL and OpenAI configuration and must not be combined with mysql-stream.
 
-## Run locally
+## Verify Compose
+
+Log in as agent, open Investigations and refresh after a few seconds. Run the following locally.
+
 ```sh
-docker build -t helpdesk-portfolio .
-docker run --rm -p 8080:8080 helpdesk-portfolio
+docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -uhelpdesk helpdesk -e "select count(*) from incident_outbox; select count(*) from incident_vectors;"'
+docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group helpdesk-investigation-v1
 ```
-Open http://localhost:8080. No payment keys or MySQL/Kafka services are required for the portfolio profile.
 
-For development, run `mvn spring-boot:run -Dspring-boot.run.profiles=portfolio` inside helpdesk-platform, then `npm install && npm start` inside frontend. Open http://localhost:4200.
+Expect an empty outbox after acknowledgement, one vector per seeded ticket after processing and zero consumer lag once caught up. The outbox and consumer are asynchronous. Check service logs if indexing stalls.
 
-The Java 17 package and Angular production build were tested together locally. Browser checks covered assignment, comments, resolution, history, the next SLA deadline, session isolation and a mobile viewport. The hosted service requires a separate deployment check.
+## Limits
 
-## Demo access
-
-Use `customer / customer`, `agent / agent`, or `admin / admin`. These intentionally simple credentials are for the isolated portfolio profile only, never production.
+These accounts are public demos. Session ownership is ephemeral even with persistent storage. The demo caps total user records at 200 and tickets per workspace at 12. Use disposable local volumes. Compose uses a single broker and a private development network without transport encryption. Payments are simulated.
