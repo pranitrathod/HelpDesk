@@ -1,10 +1,22 @@
 # HelpDesk
 
-HelpDesk lets customers report problems and helps support agents spot tickets that may have the same cause.
+HelpDesk helps support agents spot when several customers may be reporting the same problem. It suggests which tickets belong together and what to check next. **The agent makes the final decision.**
 
-Imagine three customers report that money left their accounts, but their orders never appeared. A fourth asks about a refund. HelpDesk groups the checkout reports, keeps the refund separate and suggests what to check next. An agent reviews the evidence and decides whether the tickets belong together.
+[Try the live demo](https://helpdesk-portfolio.onrender.com/login) · [Architecture](#architecture) · [Run locally](#run-locally) · Built by Pranit Rathod
 
-[Open the demo](https://helpdesk-portfolio.onrender.com/login) · Built by Pranit Rathod
+![Three checkout tickets arrive within 30 minutes and go to an agent for review. A refund request stays separate.](docs/incident-flow.svg)
+
+## Architecture
+
+The full Docker Compose setup runs **one Spring Boot application**. It serves the Angular UI, handles tickets and runs background indexing. The quick demo uses H2 instead of MySQL and skips Kafka.
+
+![Angular calls the Spring Boot API. MySQL stores records, Kafka delivers ticket IDs for indexing, and Redis caches summaries.](docs/architecture.svg)
+
+### Three engineering decisions
+
+- **Keep ticket creation independent of Kafka.** Spring Boot saves the ticket and a pending event in one MySQL transaction. A background task sends the ticket ID to Kafka and removes the event only after acknowledgement. If delivery fails, the event stays available for retry.
+- **Keep the evidence current.** Each proposed group has a revision. If the evidence changes while an agent is reviewing it, the server rejects the outdated decision and asks the agent to refresh.
+- **Keep AI suggestions grounded in support guides.** Copilot uses a local model to find relevant published articles. If the match is weak, it gives general guidance for the category. Critical safety reports always take priority. Neither Docker setup needs an external AI key.
 
 ## Try it in two minutes
 
@@ -21,40 +33,6 @@ You can also try these accounts. Each login gets its own sample tickets, so swit
 | customer | customer | Open **AI Copilot** and enter “I was charged twice for one payment.” Then create a ticket and check its deadline. |
 | agent | agent | Review related tickets and update ticket status. |
 | admin | admin | Assign a ticket to an agent and check its history. |
-
-## Architecture
-
-The browser runs Angular. One Java 17 Spring Boot application serves the UI and handles API requests. Spring Security checks what each role can do.
-
-```mermaid
-flowchart TD
-    UI["Angular in the browser"] -->|HTTP| Auth
-    subgraph App["Spring Boot application"]
-        Auth["Spring Security"] --> Tickets["Ticket management"]
-        Auth --> Copilot["AI Copilot"]
-        Auth --> Review["Incident investigations"]
-        Copilot --> Model["Local Potion model via Spring AI"]
-        Review --> Model
-    end
-    Tickets -->|Tickets and history| DB[("H2 or MySQL")]
-    Copilot -->|Published articles| DB
-    Review -->|Reports and decisions| DB
-    Review -->|Cache summaries| Redis[("Redis")]
-    subgraph Stream["Background indexing with Docker Compose"]
-        Relay["Outbox relay"] -->|Ticket ID| Kafka["Kafka"]
-        Kafka --> Worker["Ticket indexing"]
-    end
-    DB -.->|Pending IDs in MySQL| Relay
-    Worker -.->|Read ticket and save vector| DB
-```
-
-### How HelpDesk makes suggestions
-
-- **AI Copilot** identifies the complaint category and priority. It compares the complaint with published support articles and suggests a relevant one. If no article matches closely enough, it gives general guidance for the category. Critical safety reports always take priority.
-- **Investigations** looks for checkout reports filed within 30 minutes of the first report. An agent can accept or reject a group. Redis stores the summary for 15 minutes, while the database stores the decision.
-- **Docker Compose** adds a similarity check. When a ticket is created, Spring Boot saves the ticket and a pending event together in MySQL. The relay sends the ticket ID to Kafka and removes the event after Kafka confirms receipt. A background worker converts the ticket text into a list of numbers called a vector. HelpDesk compares these vectors to find similar reports.
-
-The relay and worker run inside Spring Boot. Both Docker setups use the local Potion model and require no external AI key.
 
 ## Run locally
 
