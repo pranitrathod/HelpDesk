@@ -1,7 +1,7 @@
 name: Portfolio Docker smoke test
 on:
   push:
-    branches: ['portfolio/angular-demo', 'upgrade/3d-reliability']
+    branches: ['main', 'portfolio/angular-demo', 'upgrade/3d-reliability']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -18,7 +18,11 @@ jobs:
           java-version: "17"
           cache: maven
           cache-dependency-path: helpdesk-platform/pom.xml
+      - name: Verify pinned triage model
+        run: sh deploy/fetch-model.sh "$RUNNER_TEMP/potion"
       - name: Backend integration tests
+        env:
+          TEST_MODEL_PATH: ${{ runner.temp }}/potion
         run: mvn -B -f helpdesk-platform/pom.xml test
       - name: Build frontend and backend
         run: docker build -t helpdesk-portfolio:test .
