@@ -1,38 +1,51 @@
 # HelpDesk
 
-HelpDesk helps support agents spot when several customers may be reporting the same problem. It suggests which tickets belong together and what to check next. **The agent makes the final decision.**
+HelpDesk is a ticketing application for customers, support agents and administrators. Customers report problems and track replies. Support teams assign tickets, investigate related complaints and record how each issue was resolved.
 
-[Try the live demo](https://helpdesk-portfolio.onrender.com/login) · [Architecture](#architecture) · [Run locally](#run-locally) · Built by Pranit Rathod
+[Open the demo](https://helpdesk-portfolio.onrender.com/login) · [Try each role](#try-each-role) · [Run locally](#run-locally) · Built by Pranit Rathod
 
-![Three checkout tickets arrive within 30 minutes and go to an agent for review. A refund request stays separate.](docs/incident-flow.svg)
+## How the project works
 
-## Architecture
+Follow a missing UPI order from sign-in to closure. Read the numbered steps down the left. The right side shows what happens on a retry, how Kafka processes a new ticket and when an agent can investigate related reports.
 
-The full Docker Compose setup runs **one Spring Boot application**. It serves the Angular UI, handles tickets and runs background indexing. The quick demo uses H2 instead of MySQL and skips Kafka.
+[![End-to-end ticket flow from login, optional Copilot guidance and ticket creation through assignment, investigation, comments, resolution and closure.](docs/architecture.svg)](docs/architecture.svg)
 
-![Angular calls the Spring Boot API. MySQL stores records, Kafka delivers ticket IDs for indexing, and Redis caches summaries.](docs/architecture.svg)
+## How a request moves through the system
 
-### Three engineering decisions
+Angular sends requests to one Java 17 Spring Boot application. Spring Security checks the session, role and CSRF token for changes. The backend verifies that the ticket belongs to the current workspace.
 
-- **Keep ticket creation independent of Kafka.** Spring Boot saves the ticket and a pending event in one MySQL transaction. A background task sends the ticket ID to Kafka and removes the event only after acknowledgement. If delivery fails, the event stays available for retry.
-- **Keep the evidence current.** Each proposed group has a revision. If the evidence changes while an agent is reviewing it, the server rejects the outdated decision and asks the agent to refresh.
-- **Keep AI suggestions grounded in support guides.** Copilot uses a local model to find relevant published articles. If the match is weak, it gives general guidance for the category. Critical safety reports always take priority. Neither Docker setup needs an external AI key.
+| User action | API under `/api/demo` | What happens next |
+| --- | --- | --- |
+| Sign in | `GET /bootstrap` | Angular receives the role, sample tickets, service catalog, published guides and CSRF token. |
+| Ask Copilot | `POST /intelligence` | Spring AI uses the local Potion model to classify the complaint and find a guide. Rules set priority and flag safety issues. The customer still decides whether to submit. |
+| File a ticket | `POST /tickets` | Spring Boot checks the retry key, saves the ticket and history, then returns the ticket ID and deadline. Critical tickets get 4 hours, high 8, medium 24 and low 72. |
+| Assign an agent | `PATCH /tickets/{id}/assign` | An admin assigns the workspace agent. The ticket moves to `IN_PROGRESS`. |
+| Discuss the issue | `GET` or `POST /tickets/{id}/comments` | Users can read comments or reply within the same ticket. |
+| Find related reports | `GET /investigations` | HelpDesk groups checkout reports and suggests a check from the support guide. Redis caches the summary for 15 minutes. |
+| Review a group | `POST /investigations/review` | An agent or admin accepts or rejects the group. If the evidence changed, the API returns `409 Conflict` and asks for a refresh. |
+| Update or close | `PATCH /tickets/{id}/status` | Spring Boot validates the change and records it. A ticket cannot go directly from `OPEN` to `CLOSED`. |
+| Check the timeline | `GET /tickets/{id}/history` | Angular displays creation, assignment, comment and status events. |
 
-## Try it in two minutes
+### What happens in the background?
 
-Sign in with **agent** as both the username and password.
+The **quick demo** uses H2 and groups checkout reports by workflow and time. The **Docker Compose setup** adds MySQL and Kafka so HelpDesk can also compare the meaning of reports.
 
-1. Open **Investigations** and select **Refresh evidence**.
-2. Compare the checkout reports with the separate refund ticket. Read the suggested check from the support guide.
-3. Add a note and choose **Accept grouping** or **Reject grouping**. If the evidence changes before you save, refresh and review it again.
+1. Spring Boot saves the ticket, its history and a pending event in one MySQL transaction. The customer can see the ticket before indexing finishes.
+2. A background task sends only the ticket ID to Kafka. It removes the pending event after Kafka confirms delivery. If the send fails, the task can retry.
+3. A consumer in the same Spring Boot app reads the ticket from MySQL. Potion converts its text into a vector, a list of numbers used to compare reports. The consumer skips tickets it has already indexed.
+4. When an agent opens **Investigations**, the app checks the workspace, checkout workflow, 30-minute window and vector similarity. The agent decides whether the reports belong together.
 
-You can also try these accounts. Each login gets its own sample tickets, so switching roles starts a separate workspace. Use fictional data only.
+The **Payments** screen simulates checkout in the browser. It never charges a customer or verifies a real bank transaction.
+
+## Try each role
+
+Each demo login starts a separate workspace with sample tickets. Use fictional data. Use the sample tickets in each role to try that part of the workflow.
 
 | Username | Password | What to try |
 | --- | --- | --- |
-| customer | customer | Open **AI Copilot** and enter “I was charged twice for one payment.” Then create a ticket and check its deadline. |
-| agent | agent | Review related tickets and update ticket status. |
-| admin | admin | Assign a ticket to an agent and check its history. |
+| customer | customer | Ask Copilot about a missing UPI order. Create a ticket, check its deadline and add a comment. |
+| admin | admin | Open a sample ticket, assign it and check the history for the change. |
+| agent | agent | Open **Investigations**, refresh the evidence and review the checkout group. Return to **Tickets** to record a reply, resolve the issue and close the ticket. |
 
 ## Run locally
 

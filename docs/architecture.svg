@@ -1,59 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="482" viewBox="0 0 900 482" role="img" aria-labelledby="title desc">
-  <title id="title">HelpDesk architecture with Docker Compose</title>
-  <desc id="desc">The Angular web app calls one Spring Boot application. MySQL stores the records, Kafka delivers ticket IDs for indexing, and Redis caches investigation summaries.</desc>
-  <rect width="900" height="482" rx="18" fill="#f2f6fc"/>
-  <g font-family="Arial, Liberation Sans, sans-serif" fill="#142b48">
-    <rect x="28" y="24" width="844" height="72" rx="12" fill="#fff" stroke="#c8d6ec"/>
-    <g stroke="#2957b1" stroke-width="2.6" fill="none">
-      <rect x="50" y="44" width="42" height="32" rx="4"/>
-      <path d="M50 54 H92 M56 49 H60 M64 49 H68"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1340" viewBox="0 0 900 1340" role="img" aria-labelledby="title desc">
+  <title id="title">HelpDesk from sign-in to ticket closure</title>
+  <desc id="desc">Follow the numbered ticket lifecycle on the left. Branches on the right explain optional advice, retry handling, background indexing, incident review and customer replies. Demo sessions are isolated.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#2859ac" d="M0 0L6 3L0 6Z"/></marker>
+    <marker id="branch" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#08776d" d="M0 0L6 3L0 6Z"/></marker>
+  </defs>
+  <rect width="900" height="1340" rx="20" fill="#f1f5fb"/>
+  <g font-family="Arial, Liberation Sans, sans-serif" fill="#132e50" font-size="18">
+    <path fill="#112e52" d="M0 20Q0 0 20 0H880Q900 0 900 20V104H0Z"/>
+    <text x="30" y="44" font-size="29" font-weight="bold" fill="#fff">How a support ticket moves through HelpDesk</text>
+    <text x="30" y="78" fill="#d6e9ff">Example request  ·  “My UPI payment went through, but I never received an order.”</text>
+    <g font-size="15" font-weight="bold" letter-spacing="1.4">
+      <text x="30" y="144" fill="#2859ac">TICKET LIFECYCLE</text>
+      <text x="498" y="144" fill="#076b63">RELATED ACTIONS</text>
     </g>
-    <text x="110" y="67" font-size="21" font-weight="bold">Angular web app</text>
-    <text x="315" y="66" font-size="17">Customers report issues. Agents review incidents.</text>
-    <path d="M450 96 V138 M160 302 V344 M450 302 V344 M740 302 V344" stroke="#4775d3" stroke-width="2.6"/>
-    <path fill="#4775d3" d="M450 144 l-7 -12 h14 z M160 352 l-7 -12 h14 z M450 352 l-7 -12 h14 z M740 352 l-7 -12 h14 z"/>
-    <g font-size="16" fill="#365681">
-      <text x="463" y="125">REST API</text>
-      <text x="173" y="333">Save</text>
-      <text x="463" y="333">Publish</text>
-      <text x="753" y="333">Cache</text>
+    <!-- Follow the left column in order. The side paths are independent of closure. -->
+    <g fill="#fff" stroke="#c1d1e7" stroke-width="1.5">
+      <rect x="28" y="164" width="416" height="126" rx="12"/>
+      <rect x="28" y="330" width="416" height="126" rx="12"/>
+      <rect x="28" y="496" width="416" height="166" rx="12"/>
+      <rect x="28" y="702" width="416" height="140" rx="12"/>
+      <rect x="28" y="882" width="416" height="180" rx="12"/>
+      <rect x="28" y="1102" width="416" height="140" rx="12" fill="#204695" stroke="#204695"/>
     </g>
-    <rect x="28" y="146" width="844" height="156" rx="12" fill="#204695"/>
+    <g fill="#e4f5f2" stroke="#addbd4">
+      <rect x="498" y="164" width="374" height="126" rx="12"/>
+      <rect x="498" y="330" width="374" height="126" rx="12"/>
+      <rect x="498" y="496" width="374" height="166" rx="12"/>
+      <rect x="498" y="702" width="374" height="140" rx="12"/>
+      <rect x="498" y="882" width="374" height="180" rx="12"/>
+      <rect x="498" y="1102" width="374" height="140" rx="12"/>
+    </g>
+    <g stroke="#2859ac" stroke-width="3" marker-end="url(#arrow)">
+      <path d="M236 290V326"/><path d="M236 456V492"/><path d="M236 662V698"/>
+      <path d="M236 842V878"/><path d="M236 1062V1098"/>
+    </g>
+    <g stroke="#08776d" stroke-width="2.6" marker-end="url(#branch)">
+      <path d="M444 227H494"/><path d="M444 393H494"/><path d="M444 579H494"/>
+      <path d="M444 772H494"/><path d="M444 972H494"/><path d="M444 1172H494"/>
+    </g>
+    <g fill="#2859ac">
+      <circle cx="60" cy="198" r="17"/><circle cx="60" cy="364" r="17"/>
+      <circle cx="60" cy="530" r="17"/><circle cx="60" cy="736" r="17"/>
+      <circle cx="60" cy="916" r="17"/><circle cx="60" cy="1136" r="17" fill="white"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold" fill="white">
+      <text x="60" y="204">1</text><text x="60" y="370">2</text>
+      <text x="60" y="536">3</text><text x="60" y="742">4</text>
+      <text x="60" y="922">5</text><text x="60" y="1142" fill="#204695">6</text>
+    </g>
+    <g font-size="21" font-weight="bold">
+      <text x="90" y="205">Sign in and load the workspace</text>
+      <text x="90" y="371">Customer submits a ticket</text>
+      <text x="90" y="537">Spring Boot saves the ticket</text>
+      <text x="90" y="743">Admin assigns an agent</text>
+      <text x="90" y="923">Agent works on the issue</text>
+      <text x="90" y="1143" fill="#fff">Resolve and close the ticket</text>
+    </g>
+    <text x="48" y="239">Spring Security checks the user’s role.</text>
+    <text x="48" y="265">Angular loads tickets, services and guides.</text>
+    <text x="48" y="405">Enter a title, description and priority.</text>
+    <text x="48" y="431">Angular sends a unique key with the form.</text>
+    <text x="48" y="571">Set the status to <tspan font-weight="bold">OPEN</tspan> and calculate the</text>
+    <text x="48" y="597">deadline from the selected priority.</text>
+    <text x="48" y="628">Save the ticket and its first history entry</text>
+    <text x="48" y="650">together. Return the ticket ID to Angular.</text>
+    <text x="48" y="778">Assignment changes the status to</text>
+    <text x="48" y="804" font-weight="bold">IN_PROGRESS<tspan font-weight="normal"> and adds a history entry.</tspan></text>
+    <text x="48" y="961">Check the payment and order details.</text>
+    <text x="48" y="989">If information is missing, ask for it in a</text>
+    <text x="48" y="1017">comment and set <tspan font-weight="bold">WAITING_FOR_USER</tspan>.</text>
+    <text x="48" y="1045">Resume work after the customer replies.</text>
     <g fill="#fff">
-      <text x="50" y="180" font-weight="bold" font-size="22">Spring Boot  ·  Java 17</text>
-      <text x="337" y="179" font-size="17">Spring Security checks access for each request.</text>
-      <path d="M50 199 H850 M292 215 V282 M590 215 V282" stroke="#7095da"/>
-      <g font-size="19" font-weight="bold">
-        <text x="50" y="232">Tickets</text>
-        <text x="315" y="232">Investigations</text>
-        <text x="613" y="232">Spring AI + Potion</text>
-      </g>
-      <g font-size="17">
-        <text x="50" y="258">Track assignments,</text>
-        <text x="50" y="281">status and history.</text>
-        <text x="315" y="258">Group related reports and</text>
-        <text x="315" y="281">record the agent’s decision.</text>
-        <text x="613" y="258">Compare ticket text and</text>
-        <text x="613" y="281">find relevant guides.</text>
-      </g>
+      <text x="48" y="1178">The agent records the fix in a comment,</text>
+      <text x="48" y="1204">marks the ticket <tspan font-weight="bold">RESOLVED</tspan> and then</text>
+      <text x="48" y="1230">changes the status to <tspan font-weight="bold">CLOSED</tspan>.</text>
     </g>
-    <g fill="#fff" stroke="#c8d6ec">
-      <rect x="28" y="354" width="264" height="104" rx="12"/>
-      <rect x="318" y="354" width="264" height="104" rx="12"/>
-      <rect x="608" y="354" width="264" height="104" rx="12"/>
+    <g font-size="20" fill="#075e57" font-weight="bold">
+      <text x="518" y="201">Optional help before filing</text>
+      <text x="518" y="367">What if the customer retries?</text>
+      <text x="518" y="533">Background work in Compose</text>
+      <text x="518" y="739">Are other tickets related?</text>
+      <text x="518" y="919">Review a proposed incident</text>
+      <text x="518" y="1139">What the customer can see</text>
     </g>
-    <g font-size="20" font-weight="bold" fill="#006952">
-      <text x="48" y="386">MySQL</text>
-      <text x="338" y="386">Kafka</text>
-      <text x="628" y="386">Redis</text>
+    <g fill="#174744">
+      <text x="518" y="231">Browse the catalog or ask AI Copilot</text>
+      <text x="518" y="255">for a category, priority and relevant</text>
+      <text x="518" y="279">guide. The customer decides to file.</text>
+      <text x="518" y="398">Same key and details → return the</text>
+      <text x="518" y="422">existing ticket. Same key with new</text>
+      <text x="518" y="446">details → reject the conflicting request.</text>
+      <text x="518" y="565">MySQL saves a pending event.</text>
+      <text x="518" y="589">Kafka receives only the ticket ID.</text>
+      <text x="518" y="616">A worker reads the text and stores a</text>
+      <text x="518" y="640">vector in MySQL for similarity checks.</text>
+      <text x="518" y="770">HelpDesk looks for checkout</text>
+      <text x="518" y="794">reports within 30 minutes of the first.</text>
+      <text x="518" y="818">Unrelated tickets stay separate.</text>
+      <text x="518" y="951">Read the reports and suggested check.</text>
+      <text x="518" y="977">Accept or reject the group. If evidence</text>
+      <text x="518" y="1003">changed, refresh before saving.</text>
+      <text x="518" y="1036" font-weight="bold">This does not close any tickets.</text>
+      <text x="518" y="1173">The ticket view shows the final status,</text>
+      <text x="518" y="1199">the conversation and a timeline of</text>
+      <text x="518" y="1225">assignments and status changes.</text>
     </g>
-    <g font-size="17">
-      <text x="48" y="414">Stores tickets, decisions</text>
-      <text x="48" y="437">and pending events.</text>
-      <text x="338" y="414">Delivers ticket IDs for</text>
-      <text x="338" y="437">background indexing.</text>
-      <text x="628" y="414">Reuses summaries</text>
-      <text x="628" y="437">for up to 15 minutes.</text>
-    </g>
+    <path d="M28 1267H872" stroke="#c1d1e7"/>
+    <text x="28" y="1297" font-size="17" fill="#395575"><tspan font-weight="bold">Demo behavior</tspan>  ·  Each login has its own sample workspace. Try each role on its own tickets.</text>
+    <text x="28" y="1321" font-size="17" fill="#395575">This example shows one valid path. Agents can also update status without an assignment.</text>
   </g>
 </svg>
