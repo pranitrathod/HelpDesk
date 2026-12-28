@@ -13,7 +13,7 @@
         {{n}}
       </button>
     </nav>
-    <div class="sidefoot">
+    <div class="sidefoot" *ngIf="isStaff">
       <strong>
         Portfolio project
       </strong>
@@ -32,10 +32,28 @@
           Workspace <span>/</span> {{page}}
         </div>
         <h1>
-          {{page === 'Overview' ? 'Operations overview' : page}}
+          {{page === 'Overview' ? (role === 'customer' ? 'My support overview' : 'Operations overview') : page}}
         </h1>
       </div>
-      <strong>{{ role | titlecase }} workspace</strong>
+      <span class="identity" *ngIf="ready" [attr.data-role]="role">
+        <svg class="portrait" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="currentColor"/>
+          <path d="M6 46Q8 32 24 32T42 46" fill="#fff"/>
+          <path d="M20 28v7q4 6 8 0v-7" fill="#d98b60"/>
+          <rect x="14" y="10" width="20" height="22" rx="10" fill="#ffbf90"/>
+          <g fill="#22223f">
+            <path *ngIf="role==='customer'" d="M13 22Q8 5 24 6Q39 6 35 23L31 14Q26 19 17 16Z"/>
+            <path *ngIf="isStaff" d="M13 22Q9 7 24 6Q39 6 35 22L31 14Q24 16 19 12Z"/>
+            <circle cx="20" cy="21" r="1.1"/><circle cx="28" cy="21" r="1.1"/>
+          </g>
+          <g fill="none" stroke="#252443" stroke-width="1.5" stroke-linecap="round">
+            <path d="M21 26q3 3 6 0"/>
+            <path *ngIf="role==='admin'" d="M15 19h8v3q-4 5-8 0zM25 19h8v3q-4 5-8 0zM23 20h2"/>
+            <path *ngIf="role==='agent'" d="M10 22V19a14 14 0 0 1 28 0v5q0 6-10 6M10 20v5M38 20v5" stroke-width="3"/>
+          </g>
+        </svg>
+        {{role === 'agent' ? 'Support agent' : (role | titlecase)}}
+      </span>
       <a href="/logout">Sign out</a>
       <button *ngIf="role === 'customer'" class="primary" (click)="navigate('New ticket')" [disabled]="!ready">
         + New ticket
@@ -225,7 +243,7 @@
               {{t.title}}
             </h2>
           </div>
-          <button (click)="selected=null">
+          <button (click)="navigate('Tickets')">
             Back to tickets
           </button>
         </div>
@@ -234,7 +252,7 @@
         </p>
         <p>
           <strong>
-            Assignee:
+            Priority: {{label(t.priority)}} · Assignee:
           </strong>
           {{t.assignee ? 'Demo support agent' : 'Unassigned'}} ·
           <strong>
@@ -255,6 +273,16 @@
             Update status
           </button>
         </div>
+        <section *ngIf="isStaff" class="triage" aria-label="Support Copilot" aria-live="polite">
+          <h3>Support Copilot <small>Staff only</small></h3>
+          <p *ngIf="aiBusy">Reviewing this ticket…</p>
+          <p *ngIf="aiFailed">Suggestions unavailable. <button (click)="analyze(t)">Retry</button></p>
+          <ng-container *ngIf="aiResult as result">
+            <p>Suggested category <strong>{{result.category}}</strong> · Priority <strong>{{label(result.priority)}}</strong></p>
+            <strong>Recommended next step</strong>
+            <p>{{result.suggestion}}</p>
+          </ng-container>
+        </section>
         <section class="history" aria-label="Ticket history">
           <h3>Ticket history</h3>
           <small *ngIf="historyState === 'loading'" role="status">Loading history…</small>
@@ -397,59 +425,6 @@
           <p class="panel" *ngIf="!b.incidents.length">No related checkout reports in the current time window.</p>
           <div class="panel"><h3>Separate reports</h3><p *ngFor="let t of b.separate">#{{t.id}} · {{t.title}}</p></div>
         </ng-container>
-      </section>
-      <section *ngIf="page==='AI Copilot'" class="panel">
-        <div class="aihero">
-          <small>
-            FREE LOCAL INTELLIGENCE
-          </small>
-          <h2>
-            Support Copilot
-          </h2>
-          <p>
-            Describe a complaint to find its nearest support category using a pretrained language embedding model. Priority and escalation follow support rules.
-          </p>
-        </div>
-        <label>
-          Customer complaint
-        </label>
-        <textarea style="width:100%" [(ngModel)]="aiText" maxlength="4000" placeholder="My refrigerator stopped cooling and support has not responded for days.">
-        </textarea>
-        <button class="primary" [disabled]="aiBusy || !aiText.trim()" (click)="analyze()">
-          {{aiBusy?'Analyzing…':'Analyze complaint'}}
-        </button>
-        <div *ngIf="aiResult as a" class="panel" style="margin-top:20px">
-          <h2>
-            Suggested triage
-          </h2>
-          <p>
-            <strong>
-              Category:
-            </strong>
-            {{a['category']}}
-          </p>
-          <p>
-            <strong>
-              Priority:
-            </strong>
-            {{a['priority']}}
-          </p>
-          <p>
-            <strong>
-              Sentiment:
-            </strong>
-            {{a['sentiment']}}
-          </p>
-          <p>
-            <strong>
-              Next step:
-            </strong>
-            {{a['suggestion']}}
-          </p>
-          <small>
-            {{a['mode']}}
-          </small>
-        </div>
       </section>
       <section *ngIf="page==='Payments'" class="panel">
         <h2>

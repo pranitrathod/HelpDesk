@@ -53,3 +53,13 @@ jobs:
           curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -d '{"message":"Fictional follow-up"}' "http://localhost:8080/api/demo/tickets/$id/comments" | jq -e '.message == "Fictional follow-up"'
           code=$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt http://localhost:8080/api/v1/tickets)
           test "$code" = 403
+          mkdir -p screens
+          npm install --no-save --ignore-scripts playwright@1.55.1
+          node tests/portfolio-browser.cjs
+      - name: Save role screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: helpdesk-screens
+          path: screens/*.png
+          retention-days: 3

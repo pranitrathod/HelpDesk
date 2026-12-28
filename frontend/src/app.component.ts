@@ -52,7 +52,6 @@ export class AppComponent implements OnInit {
   readonly icons: Record<string, string> = {
     Overview: 'M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z',
     Investigations: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
-    'AI Copilot': 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
     Tickets: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z M15 8v2m0 4v2',
     'New ticket': 'M4 4h16v16H4z M8 12h8m-4-4v8',
     'Service catalog': 'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
@@ -66,7 +65,6 @@ export class AppComponent implements OnInit {
   readonly nav = [
     'Overview',
     'Investigations',
-    'AI Copilot',
     'Tickets',
     'New ticket',
     'Service catalog',
@@ -75,12 +73,16 @@ export class AppComponent implements OnInit {
     'Architecture',
   ];
 
-  aiText = '';
-  aiResult: Record<string, string> | null = null;
+  private analysisRequest = 0;
+  aiFailed = false;
+  get isStaff(): boolean {
+    return this.role === 'agent' || this.role === 'admin';
+  }
+  aiResult: { category: string; priority: string; suggestion: string } | null = null;
   aiBusy = false;
   role = '';
   get visibleNav(): string[] {
-    return this.nav.filter(item => (item !== 'New ticket' || this.role === 'customer') && (item !== 'Investigations' || ['agent','admin'].includes(this.role)));
+    return this.nav.filter(item => (item !== 'New ticket' || this.role === 'customer') && (!['Investigations', 'Architecture'].includes(item) || this.isStaff));
   }
   paymentStatus = '';
 
@@ -171,6 +173,8 @@ export class AppComponent implements OnInit {
   navigate(page: string): void {
     this.page = page;
     if (page === 'Investigations') void this.loadInvestigations();
+    ++this.analysisRequest;
+    this.aiResult = null;
     this.selected = null;
     this.notice = '';
     this.error = '';
@@ -208,25 +212,23 @@ export class AppComponent implements OnInit {
     }
   }
 
-  async analyze(): Promise<void> {
-    if (!this.aiText.trim() || this.aiBusy) return;
-
-    this.aiBusy = true;
+  async analyze(ticket: Ticket): Promise<void> {
+    if (!this.isStaff || this.selected?.id !== ticket.id) return;
+    const request = ++this.analysisRequest;
     this.aiResult = null;
-    this.error = '';
-
+    this.aiFailed = false;
+    this.aiBusy = true;
     try {
-      this.aiResult = await firstValueFrom(
-        this.http.post<Record<string, string>>(
-          '/api/demo/intelligence',
-          { text: this.aiText.slice(0, 4000) },
-          { headers: this.headers() },
-        ),
-      );
-    } catch (error) {
-      this.fail(error);
+      const result = await firstValueFrom(this.http.post<NonNullable<AppComponent['aiResult']>>(
+        '/api/demo/intelligence',
+        { text: ticket.title + '\n' + ticket.description },
+        { headers: this.headers() },
+      ));
+      if (request === this.analysisRequest) this.aiResult = result;
+    } catch {
+      if (request === this.analysisRequest) this.aiFailed = true;
     } finally {
-      this.aiBusy = false;
+      if (request === this.analysisRequest) this.aiBusy = false;
     }
   }
 
@@ -276,6 +278,8 @@ export class AppComponent implements OnInit {
 
   async select(ticket: Ticket): Promise<void> {
     this.selected = ticket;
+    this.notice = '';
+    if (this.isStaff) void this.analyze(ticket);
     void this.loadHistory(ticket.id);
     this.page = 'Tickets';
     this.comments = [];
@@ -347,8 +351,10 @@ export class AppComponent implements OnInit {
         void this.loadHistory(id);
       }
 
-      this.message = '';
-      this.replyTo = null;
+      if (this.selected?.id === id) {
+        this.message = '';
+        this.replyTo = null;
+      }
     } catch (error) {
       this.fail(error);
     } finally {
