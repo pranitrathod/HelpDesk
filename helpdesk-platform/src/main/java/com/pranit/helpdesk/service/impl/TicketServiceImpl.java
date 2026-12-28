@@ -244,8 +244,8 @@ public class TicketServiceImpl implements TicketService {
         ticket.getDescription(),
         ticket.getPriority(),
         ticket.getStatus(),
-        ticket.getRequester().getEmail(),
-        ticket.getAssignee() == null ? null : ticket.getAssignee().getEmail(),
+        ticket.getRequester().getName(),
+        ticket.getAssignee() == null ? null : ticket.getAssignee().getName(),
         ticket.getCreatedAt(),
         ticket.getUpdatedAt(),
         ticket.getSlaDueAt());
@@ -255,7 +255,7 @@ public class TicketServiceImpl implements TicketService {
     return new CommentResponse(
         comment.getId(),
         comment.getParentComment() == null ? null : comment.getParentComment().getId(),
-        comment.getAuthor().getEmail(),
+        comment.getAuthor().getName() + " · " + (comment.getAuthor().getRole() == Role.USER ? "Customer" : comment.getAuthor().getRole().name()),
         comment.getMessage(),
         comment.getCreatedAt());
   }

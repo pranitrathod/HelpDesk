@@ -1,7 +1,7 @@
 name: Portfolio Docker smoke test
 on:
   push:
-    branches: ['portfolio/angular-demo', 'upgrade/3d-reliability']
+    branches: ['feature/workspace-accounts', 'portfolio/angular-demo', 'upgrade/3d-reliability']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -26,12 +26,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name helpdesk-demo -p 8080:8080 helpdesk-portfolio:test
+          docker network create desk
+          export HD_PASSWORD=$(openssl rand -hex 20)
+          docker run -d --network desk --name pg -e POSTGRES_PASSWORD="$HD_PASSWORD" postgres:17-alpine
+          docker run -d --name helpdesk-demo --network desk -e HD_DATABASE_URL="postgresql://postgres:$HD_PASSWORD@pg:5432/postgres" -e HD_USER=postgres -e HD_PASSWORD -p 8080:8080 helpdesk-portfolio:test
           trap 'docker logs helpdesk-demo; docker rm -f helpdesk-demo' EXIT
           curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:8080/actuator/health
           base=http://localhost:8080
           curl -fsS -c cookies.txt "$base/login" > login.html
-          token=$(sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' login.html)
+          token=$(sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' login.html | head -1)
           test -n "$token"
           curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=customer" --data-urlencode "password=customer" --data-urlencode "_csrf=$token" "$base/login"
           curl -fsS -b cookies.txt "$base/" | grep -q 'app-root'
@@ -52,6 +55,9 @@ jobs:
           mkdir -p screens
           npm install --no-save --ignore-scripts playwright@1.55.1
           node tests/portfolio-browser.cjs
+          docker restart helpdesk-demo
+          curl -fsS --retry 30 --retry-delay 3 --retry-all-errors http://localhost:8080/actuator/health
+          node tests/portfolio-browser.cjs restart
       - name: Save browser checks
         if: always()
         uses: actions/upload-artifact@v4

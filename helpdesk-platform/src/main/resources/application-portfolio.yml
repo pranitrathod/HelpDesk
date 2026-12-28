@@ -9,16 +9,17 @@ server:
   forward-headers-strategy: framework
 spring:
   datasource:
-    url: jdbc:h2:mem:portfolio;MODE=MySQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password: ""
+    url: ${HELPDESK_JDBC_URL:jdbc:h2:mem:portfolio;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    username: ${HD_USER:sa}
+    password: ${HD_PASSWORD:}
   sql:
     init:
+      mode: always
       schema-locations: classpath:portfolio-journal.sql
   jpa:
     defer-datasource-initialization: true
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     open-in-view: false
 management:
   health:

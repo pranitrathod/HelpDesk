@@ -1,6 +1,9 @@
 package com.pranit.helpdesk.controller;
 
 import com.pranit.helpdesk.domain.*;
+import com.pranit.helpdesk.portfolio.WorkspaceAccounts;
+import com.pranit.helpdesk.portfolio.WorkspaceAccounts.Member;
+import java.security.Principal;
 import com.pranit.helpdesk.dto.*;
 import com.pranit.helpdesk.repository.UserRepository;
 import com.pranit.helpdesk.service.*;
@@ -20,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/demo")
 @Profile("portfolio")
 public class PortfolioController {
+  private final WorkspaceAccounts accounts;
   private final TicketService tickets;
   private final UserRepository users;
   private final ServiceCatalogService catalog;
@@ -30,8 +34,9 @@ public class PortfolioController {
   private final com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator;
   private final TicketRepository ticketRows;
 
-  public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
+  public PortfolioController(WorkspaceAccounts accounts, TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
       TicketJournal journal, TicketRepository ticketRows, com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator, InvestigationService investigations) {
+    this.accounts = accounts;
     this.investigations = investigations;
     this.journal = journal;
     this.creator = creator;
@@ -53,7 +58,8 @@ public class PortfolioController {
     }
   }
 
-  record Bootstrap(String role, String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
+  record Agent(long id, String name) {}
+  record Bootstrap(String role, String username, boolean demo, List<Agent> agents, String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
 
   // Demo logins are public. Keep unrelated browsers in separate workspaces.
   private final Map<String, Viewer> workspaces = new HashMap<>();
@@ -102,17 +108,6 @@ public class PortfolioController {
     return viewer;
   }
 
-  @GetMapping("/investigations")
-  public InvestigationService.Board investigations(HttpSession session) {
-    return investigations.board(viewer(session).customer());
-  }
-
-  @PostMapping("/investigations/review")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void review(HttpSession session, @RequestBody InvestigationService.Review review) {
-    investigations.review(viewer(session).customer(), review);
-  }
-
   private void seed(Viewer viewer, String title, String description, Priority priority, TicketStatus status) {
     var request = new CreateTicketRequest();
     request.setTitle(title);
@@ -131,68 +126,118 @@ public class PortfolioController {
     }
   }
 
-  private Viewer owned(HttpSession session, Long id) {
-    var viewer = viewer(session);
-    if (!ticketRows.existsByIdAndRequesterId(id, viewer.customer())) {
-      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found in this demo session.");
+  record Access(long actor, String role, boolean demo, List<Long> customers, List<Agent> agents) {}
+
+  private Access access(HttpSession session, Principal principal) {
+    String name = principal.getName();
+    if (Set.of("customer","agent","admin").contains(name)) {
+      var v = viewer(session);
+      return new Access(v.actor(principal),name,true,List.of(v.customer()),
+          List.of(new Agent(v.agent(),"Demo support agent")));
     }
-    return viewer;
+    Member self = accounts.member(name);
+    if (self.role().equals("customer"))
+      return new Access(self.id(),self.role(),false,List.of(self.id()),List.of());
+    List<Member> members = accounts.team(self.team());
+    var customers = members.stream().filter(m -> m.role().equals("customer")).map(Member::id).toList();
+    var agents = members.stream().filter(m -> m.role().equals("agent"))
+        .map(m -> new Agent(m.id(),m.login())).toList();
+    return new Access(self.id(),self.role(),false,customers,agents);
   }
 
-  @GetMapping("/tickets/{id}/history")
-  public List<TicketJournal.Entry> history(HttpSession session, @PathVariable Long id) {
-    var viewer = owned(session, id);
-    return journal.list(id, viewer.customer(), viewer.admin());
+  private Long owner(Access access, long id) {
+    return access.customers().stream().filter(customer -> ticketRows.existsByIdAndRequesterId(id,customer))
+        .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Ticket unavailable"));
   }
 
   @GetMapping("/bootstrap")
-
-  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf, java.security.Principal principal,
-      @CookieValue(value = "HD_WORKSPACE", required = false) String key,
+  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf, Principal principal,
+      @CookieValue(value="HD_WORKSPACE",required=false) String key,
       jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
-    var viewer = openWorkspace(session, key, request, response);
-    return new Bootstrap(principal.getName(), csrf.getToken(), tickets.list(viewer.customer()), catalog.listActive(), articles.listPublished());
+    if (Set.of("customer","agent","admin").contains(principal.getName()))
+      openWorkspace(session,key,request,response);
+    var access = access(session,principal);
+    var queue = access.customers().stream().flatMap(customer -> tickets.list(customer).stream())
+        .sorted(Comparator.comparing(TicketResponse::getCreatedAt).reversed()).toList();
+    return new Bootstrap(access.role(),principal.getName(),access.demo(),access.agents(),
+        csrf.getToken(),queue,catalog.listActive(),articles.listPublished());
+  }
+
+  @PostMapping("/invites")
+  public Map<String,String> invite(Principal principal,@RequestParam String role) {
+    if (principal.getName().equals("admin")) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    return Map.of("code",accounts.invite(accounts.member(principal.getName()),role));
+  }
+
+  @GetMapping("/investigations")
+  public InvestigationService.Board investigations(HttpSession session,Principal user) {
+    var access = access(session,user);
+    var boards = access.customers().stream().map(id -> investigations.board(id)).toList();
+    return new InvestigationService.Board(
+        boards.stream().flatMap(b -> b.incidents().stream()).toList(),
+        boards.stream().flatMap(b -> b.separate().stream()).toList(),
+        boards.isEmpty() ? "No reports" : boards.get(0).retrieval());
+  }
+
+  @PostMapping("/investigations/review")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void review(HttpSession session, Principal user, @RequestBody InvestigationService.Review review) {
+    for (Long id : access(session,user).customers()) {
+      if (investigations.board(id).incidents().stream().anyMatch(i -> i.revision().equals(review.revision()))) {
+        investigations.review(id,review);
+        return;
+      }
+    }
+    throw new ResponseStatusException(HttpStatus.CONFLICT,"Refresh the investigation");
+  }
+
+  @GetMapping("/tickets/{id}/history")
+  public List<TicketJournal.Entry> history(HttpSession session,Principal principal,@PathVariable Long id) {
+    return journal.list(id,owner(access(session,principal),id));
   }
 
   @PostMapping("/tickets")
   @ResponseStatus(HttpStatus.CREATED)
-
-  public TicketResponse create(HttpSession session, @Valid @RequestBody CreateTicketRequest request,
-      @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-    var viewer = viewer(session);
-    return creator.create(viewer.customer(), key, request);
+  public TicketResponse create(HttpSession session, Principal principal, @Valid @RequestBody CreateTicketRequest request,
+      @RequestHeader(value="Idempotency-Key",required=false) String key) {
+    return creator.create(access(session,principal).actor(),key,request);
   }
 
   @PatchMapping("/tickets/{id}/assign")
-
-  public TicketResponse assign(HttpSession session, @PathVariable Long id) {
-    var viewer = owned(session, id);
+  public TicketResponse assign(HttpSession session, Principal principal,@PathVariable Long id,
+      @RequestParam(required=false) Long agentId) {
+    var access = access(session,principal);
+    owner(access,id);
+    var target = access.agents().stream().filter(a -> access.demo() || Objects.equals(a.id(),agentId))
+        .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,"Select a workspace agent"));
     var request = new AssignTicketRequest();
-    request.setAgentId(viewer.agent());
-    return tickets.assign(id, request, viewer.admin());
+    request.setAgentId(target.id());
+    return tickets.assign(id,request,access.actor());
   }
 
   @PatchMapping("/tickets/{id}/status")
-
-  public TicketResponse status(HttpSession session, @PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request, java.security.Principal principal) {
-    var viewer = owned(session, id);
-    return tickets.updateStatus(id, request, viewer.actor(principal));
+  public TicketResponse status(HttpSession session,Principal principal,@PathVariable Long id,
+      @Valid @RequestBody UpdateStatusRequest request) {
+    var access = access(session,principal);
+    owner(access,id);
+    if (access.role().equals("agent") && !access.demo() && !ticketRows.existsByIdAndAssigneeId(id,access.actor()))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only the assigned agent or an admin can update this ticket.");
+    return tickets.updateStatus(id,request,access.actor());
   }
 
   @GetMapping("/tickets/{id}/comments")
-
-  public List<CommentResponse> comments(HttpSession session, @PathVariable Long id) {
-    owned(session, id);
+  public List<CommentResponse> comments(HttpSession session,Principal principal,@PathVariable Long id) {
+    owner(access(session,principal),id);
     return tickets.comments(id);
   }
 
   @PostMapping("/tickets/{id}/comments")
-
-  public synchronized CommentResponse comment(HttpSession session, @PathVariable Long id, @Valid @RequestBody AddCommentRequest request, java.security.Principal principal) {
-    var viewer = owned(session, id);
-    if (tickets.comments(id).size() >= 20) {
-      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demo comment limit reached.");
-    }
-    return tickets.addComment(id, request, viewer.actor(principal));
+  public CommentResponse comment(HttpSession session,Principal principal,@PathVariable Long id,
+      @Valid @RequestBody AddCommentRequest request) {
+    var access = access(session,principal);
+    owner(access,id);
+    if (access.demo() && tickets.comments(id).size() >= 20)
+      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Demo comment limit reached.");
+    return tickets.addComment(id,request,access.actor());
   }
 }

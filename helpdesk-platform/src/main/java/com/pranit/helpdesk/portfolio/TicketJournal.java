@@ -44,13 +44,13 @@ public class TicketJournal implements TicketEventPublisher {
 
   public List<Entry> list(long ticketId, long customerId, long adminId) {
     return jdbc.query("""
-        select j.id, j.event_type, j.actor_id, j.occurred_at
+        select j.id, j.event_type, j.actor_id, u.role as actor_role, j.occurred_at
         from ticket_journal j join tickets t on t.id = j.ticket_id
-        where t.id = ? and t.requester_id = ?
+        join app_users u on u.id = j.actor_id where t.id = ? and t.requester_id = ?
         order by j.id desc
         """, (row, index) -> new Entry(row.getLong("id"), row.getString("event_type"),
             row.getLong("actor_id") == customerId ? "Customer" :
-            row.getLong("actor_id") == adminId ? "Admin" : "Support agent",
+            "ADMIN".equals(row.getString("actor_role")) ? "Admin" : "Support agent",
             row.getTimestamp("occurred_at").toInstant()), ticketId, customerId);
   }
 }
