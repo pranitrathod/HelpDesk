@@ -46,6 +46,15 @@ class CopilotAccessTest {
         .andExpect(jsonPath("$.sentiment").doesNotExist());
   }
 
+  @Test
+  void batteryChargingIsNotBillingAndEquipmentNeedsInspection() throws Exception {
+    mvc.perform(complaint("Wireless headphones not charging\nCharging indicator remains off."))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.category").value("Product defect"))
+        .andExpect(jsonPath("$.priority").value("HIGH"))
+        .andExpect(jsonPath("$.suggestion").value(org.hamcrest.Matchers.containsString("inspection")));
+  }
+
   private MockHttpServletRequestBuilder complaint(String text) throws Exception {
     return post("/api/demo/intelligence")
         .with(user("agent").roles("AGENT"))

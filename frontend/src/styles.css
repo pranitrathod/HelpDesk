@@ -647,3 +647,16 @@ nav button.current { background: linear-gradient(120deg,#3d4e8b,#29345b); box-sh
 .triage p:last-child { margin-bottom:0; }
 .detail, .comment, .spotlight h2 { overflow-wrap:anywhere; }
 .detail p { white-space:pre-wrap; }
+
+.staff-actions { justify-content:flex-start; }
+.recommendations { display:flex; flex-wrap:wrap; gap:6px 20px; margin:10px 0 14px; }
+.triage p:last-child { margin-top:6px; line-height:1.5; }
+.history ol { list-style:none; }
+.history li { position:relative; }
+.history li::before { content:''; position:absolute; width:8px; height:8px; border-radius:50%; background:#7667cc; top:9px; left:-24px; }
+@media (max-width:760px) {
+  nav { flex-wrap:wrap; }
+  nav button { font-size:13px; padding:7px 8px; }
+  .detail .toolbar > div { min-width:0; }
+  .detail, .triage { padding:16px; }
+}
