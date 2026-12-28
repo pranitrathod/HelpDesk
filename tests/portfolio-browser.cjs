@@ -32,6 +32,8 @@ const assert = require('node:assert/strict');
   async function member(name,code) {
     const p=await browser.newPage({baseURL:'http://localhost:8080'});
     p.setDefaultTimeout(8000);
+    p.on('response', r=>{if(r.request().isNavigationRequest()) console.log('Account navigation',r.status(),new URL(r.url()).pathname);});
+    p.on('pageerror',error=>console.log('Page issue',error.message));
     await p.goto('/login');
     if (!process.argv[2]) {
       await p.getByRole('link',{name:'Create account'}).click();
@@ -40,7 +42,10 @@ const assert = require('node:assert/strict');
       await p.locator('#handle').fill(name);
       await p.locator('#secret').fill('Test-only-12345');
       await p.locator('#register button').click();
-      await p.getByText(/Account created/).waitFor();
+      await p.getByText(/Account created/).waitFor().catch(async e=>{
+        console.log('Registration view',p.url(),(await p.locator('body').innerText()).slice(-440));
+        await p.screenshot({path:'screens/signup-error.png'});throw e;
+      });
     }
     await p.locator('#username').fill(name);
     await p.locator('#password').fill('Test-only-12345');

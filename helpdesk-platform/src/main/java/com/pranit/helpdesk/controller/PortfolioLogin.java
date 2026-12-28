@@ -33,9 +33,10 @@ public class PortfolioLogin {
     try {
       accounts.register(username,password,code,"create".equals(mode));
     } catch (IllegalArgumentException | org.springframework.dao.DataIntegrityViolationException ex) {
+      System.out.println("Registration rejected: " + ex.getClass().getSimpleName());
       response.sendRedirect("/login?registration=failed#register");
       return;
     }
-    response.sendRedirect("/login?created=1");
+    response.sendRedirect("/login?created=1#signin");
   }
 }

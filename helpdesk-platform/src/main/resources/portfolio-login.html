@@ -42,7 +42,7 @@ a{color:#4939bd;font-weight:650}select{display:block;width:100%;font:inherit;pad
 <input name="_csrf" type="hidden" value="CSRF_VALUE">
 <label for="mode">Workspace</label>
 <select name="mode" id="mode"><option value="join">Join with invitation code</option><option value="create">Create a workspace as admin</option></select>
-<div id="invitation"><label for="code">Invitation code</label><input name="code" id="code" required autocomplete="off"><small>Your admin sets your customer, agent or admin role.</small></div>
+<div id="invitation"><label for="code">Invitation code</label><input name="code" id="code" autocomplete="off"><small>Your admin sets your customer, agent or admin role.</small></div>
 <label for="handle">Username</label><input id="handle" name="username" autocomplete="username" pattern="[a-zA-Z][a-zA-Z0-9._\-]{3,39}" maxlength="40" required>
 <small>4–40 characters. Start with a letter. Use letters, numbers, dots, underscores or hyphens.</small>
 <label for="secret">Password</label><input name="password" type="password" id="secret" autocomplete="new-password" minlength="12" maxlength="72" required>
@@ -62,12 +62,12 @@ LOGIN_ERROR
 <small>Demo accounts share sample tickets in this browser only. Use fictional information.</small>
 </form></article></main>
 <script>
-const mode=document.querySelector('#mode');
-mode.onchange=()=>{
-  document.querySelector('#invitation').hidden=mode.value==='create';
-  document.querySelector('#code').required=mode.value==='join';
+const workspaceMode=document.querySelector('#mode');
+workspaceMode.onchange=()=>{
+  document.querySelector('#invitation').hidden=workspaceMode.value==='create';
+  document.querySelector('#code').required=workspaceMode.value==='join';
 };
-mode.onchange();
+workspaceMode.onchange();
 document.querySelector('#failed').hidden=!location.search.includes('registration=failed');
 </script><script>
 const userField=document.querySelector('#username'), passField=document.querySelector('#password');
