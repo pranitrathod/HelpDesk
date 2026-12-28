@@ -29,7 +29,7 @@ public class PortfolioConfiguration {
   @Bean
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
-         .requestMatchers("/register").permitAll()
+        .requestMatchers("/login", "/register").permitAll()
         .requestMatchers("/api/demo/invites").hasRole("ADMIN")
         .requestMatchers(HttpMethod.GET, "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
         .requestMatchers("/api/demo/intelligence", "/api/demo/intelligence/**").hasAnyRole("AGENT", "ADMIN")

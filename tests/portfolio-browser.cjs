@@ -41,6 +41,7 @@ const assert = require('node:assert/strict');
       else await p.locator('#mode').selectOption('create');
       await p.locator('#handle').fill(name);
       await p.locator('#secret').fill('Test-only-12345');
+      if(name==='supervisor1') await p.screenshot({path:'screens/register.png',fullPage:true});
       await p.locator('#register button').click();
       await p.getByText(/Account created/).waitFor().catch(async e=>{
         console.log('Registration view',p.url(),(await p.locator('body').innerText()).slice(-440));
