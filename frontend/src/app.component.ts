@@ -13,7 +13,7 @@ import { Incident, InvestigationBoard, Article, Bootstrap, Catalog, Comment, His
 })
 export class AppComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private csrf = '';
+  csrf = '';
   private pendingCreation: { payload: string; key: string } | null = null;
 
   tickets: Ticket[] = [];
@@ -25,6 +25,14 @@ export class AppComponent implements OnInit {
   commentsLoading = false;
   catalog: Catalog[] = [];
   articles: Article[] = [];
+  articleQuery = '';
+
+  get matchingArticles(): Article[] {
+    const query = this.articleQuery.trim().toLowerCase();
+    return this.articles.filter(article =>
+      [article.title, article.summary, article.content].some(value => value.toLowerCase().includes(query))
+    );
+  }
   selected: Ticket | null = null;
 
   page = 'Overview';

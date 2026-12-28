@@ -37,7 +37,7 @@ public class PortfolioConfiguration {
         .requestMatchers("/", "/index.html", "/api/demo/**").authenticated()
         .anyRequest().denyAll())
       .requestCache(cache -> cache.disable())
-      .formLogin(login -> login.defaultSuccessUrl("/", true).permitAll())
+      .formLogin(login -> login.loginPage("/login").loginProcessingUrl("/login").defaultSuccessUrl("/", true).permitAll())
       .logout(logout -> logout.logoutSuccessUrl("/login").permitAll())
       .httpBasic(basic -> basic.disable())
       .build();

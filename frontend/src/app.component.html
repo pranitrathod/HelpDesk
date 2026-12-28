@@ -54,7 +54,10 @@
         </svg>
         {{role === 'agent' ? 'Support agent' : (role | titlecase)}}
       </span>
-      <a href="/logout">Sign out</a>
+      <form *ngIf="ready" method="post" action="/logout" ngNoForm class="signout">
+        <input type="hidden" name="_csrf" [value]="csrf">
+        <button type="submit">Sign out</button>
+      </form>
       <button *ngIf="role === 'customer'" class="primary" (click)="navigate('New ticket')" [disabled]="!ready">
         + New ticket
       </button>
@@ -391,18 +394,14 @@
           </p>
         </article>
       </section>
-      <section *ngIf="page==='Knowledge base'" class="panel">
-        <details *ngFor="let a of articles">
-          <summary>
-            {{a.title}}
-          </summary>
-          <p>
-            {{a.summary}}
-          </p>
-          <p>
-            {{a.content}}
-          </p>
+      <section *ngIf="page==='Knowledge base'" class="panel library">
+        <input type="search" aria-label="Search articles" placeholder="Search articles…" [(ngModel)]="articleQuery">
+        <details *ngFor="let article of matchingArticles">
+          <summary>{{article.title}}</summary>
+          <p class="abstract">{{article.summary}}</p>
+          <p>{{article.content}}</p>
         </details>
+        <p *ngIf="!matchingArticles.length">No articles found. Try a different search.</p>
       </section>
       <section *ngIf="page==='Investigations'">
         <div class="panel">
@@ -479,7 +478,7 @@
         </span>
       </div>
       <p>
-        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses session ownership and CSRF protection, and writes ticket history in the same database transaction as each change.
+        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses browser workspace isolation and CSRF protection, and writes ticket history in the same database transaction as each change.
       </p>
       <h3>
         Original backend capabilities

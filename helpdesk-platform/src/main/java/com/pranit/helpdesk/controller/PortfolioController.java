@@ -46,10 +46,27 @@ public class PortfolioController {
 
   record Bootstrap(String role, String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
 
-  private synchronized Viewer viewer(HttpSession session) {
+  // Demo logins are public. Keep unrelated browsers in separate workspaces.
+  private final Map<String, Viewer> workspaces = new HashMap<>();
+
+  private Viewer viewer(HttpSession session) {
+    var viewer = (Viewer) session.getAttribute("portfolioViewer");
+    if (viewer == null) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Reload the workspace first.");
+    }
+    return viewer;
+  }
+
+  private synchronized Viewer openWorkspace(HttpSession session, String key,
+      jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
     var existing = (Viewer) session.getAttribute("portfolioViewer");
     if (existing != null) {
       return existing;
+    }
+    if (key != null && workspaces.containsKey(key)) {
+      Viewer workspace = workspaces.get(key);
+      session.setAttribute("portfolioViewer", workspace);
+      return workspace;
     }
     if (users.count() >= 200) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Demo capacity reached; please revisit after a restart.");
@@ -58,7 +75,6 @@ public class PortfolioController {
     var customer = users.save(new AppUser("Demo customer", tag+"@example.invalid", "not-a-login", Role.USER));
     var agent = users.save(new AppUser("Demo support agent", "agent-"+tag+"@example.invalid", "not-a-login", Role.AGENT));
     var viewer = new Viewer(customer.getId(), agent.getId());
-    session.setAttribute("portfolioViewer", viewer);
     seed(viewer, "Wireless headphones not charging", "Charging indicator remains off after trying another cable.", Priority.HIGH, TicketStatus.OPEN);
     seed(viewer, "Replacement request for damaged keyboard", "Packaging was damaged and two keys are unresponsive.", Priority.MEDIUM, TicketStatus.IN_PROGRESS);
     seed(viewer, "Warranty eligibility for a monitor", "Confirm warranty coverage for a display issue.", Priority.LOW, TicketStatus.RESOLVED);
@@ -66,6 +82,13 @@ public class PortfolioController {
     seed(viewer, "Paid twice at checkout", "The web checkout kept spinning after I approved the UPI payment.", Priority.HIGH, TicketStatus.OPEN);
     seed(viewer, "No order confirmation", "UPI payment succeeded on Android. My order is missing.", Priority.HIGH, TicketStatus.OPEN);
     seed(viewer, "My refund is still pending", "The returned order was collected but the refund has not appeared.", Priority.MEDIUM, TicketStatus.OPEN);
+    String workspaceKey = UUID.randomUUID().toString();
+    workspaces.put(workspaceKey, viewer);
+    session.setAttribute("portfolioViewer", viewer);
+    var cookie = org.springframework.http.ResponseCookie.from("HD_WORKSPACE", workspaceKey)
+        .httpOnly(true).secure(request.isSecure()).sameSite("Strict")
+        .path("/").maxAge(java.time.Duration.ofDays(30)).build();
+    response.addHeader("Set-Cookie", cookie.toString());
     return viewer;
   }
 
@@ -114,8 +137,10 @@ public class PortfolioController {
 
   @GetMapping("/bootstrap")
 
-  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf, java.security.Principal principal) {
-    var viewer = viewer(session);
+  public Bootstrap bootstrap(HttpSession session, CsrfToken csrf, java.security.Principal principal,
+      @CookieValue(value = "HD_WORKSPACE", required = false) String key,
+      jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+    var viewer = openWorkspace(session, key, request, response);
     return new Bootstrap(principal.getName(), csrf.getToken(), tickets.list(viewer.customer()), catalog.listActive(), articles.listPublished());
   }
 
