@@ -13,6 +13,34 @@ import { Incident, InvestigationBoard, Article, Bootstrap, Catalog, Comment, His
 })
 export class AppComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  username = '';
+  demo = true;
+  agents: Bootstrap['agents'] = [];
+  agentId: number | null = null;
+  inviteRole = 'customer';
+  inviteCode = '';
+  commentError = false;
+
+  async invite(): Promise<void> {
+    this.busy = true;
+    this.inviteCode = '';
+    this.error = '';
+    try {
+      const result = await firstValueFrom(this.http.post<{code:string}>(
+        '/api/demo/invites?role=' + this.inviteRole, {}, {headers:this.headers()}));
+      this.inviteCode = result.code;
+    } catch (error) { this.fail(error); }
+    finally { this.busy = false; }
+  }
+
+  parentText(id: number): string {
+    return this.comments.find(c => c.id === id)?.message.slice(0,100) || 'Earlier message';
+  }
+
+  get mayUpdate(): boolean {
+    return this.isStaff && (this.demo || this.role === 'admin' || this.selected?.assignee === this.username);
+  }
+
   csrf = '';
   private pendingCreation: { payload: string; key: string } | null = null;
 
@@ -107,6 +135,9 @@ export class AppComponent implements OnInit {
     try {
       const data = await firstValueFrom(this.http.get<Bootstrap>('/api/demo/bootstrap'));
       this.role = data.role;
+      this.username = data.username;
+      this.demo = data.demo;
+      this.agents = data.agents;
       this.csrf = data.csrfToken;
       this.tickets = data.tickets;
       this.catalog = data.catalog;
@@ -293,7 +324,9 @@ export class AppComponent implements OnInit {
   async select(ticket: Ticket): Promise<void> {
     const request = ++this.commentRequest;
     this.commentsLoading = true;
+    this.commentError = false;
     this.selected = ticket;
+    this.agentId = this.agents.find(a=>a.name === ticket.assignee)?.id ?? this.agents[0]?.id ?? null;
     this.notice = '';
     if (this.isStaff) void this.analyze(ticket);
     void this.loadHistory(ticket.id);
@@ -313,10 +346,27 @@ export class AppComponent implements OnInit {
         this.comments = comments;
       }
     } catch (error) {
-      if (request === this.commentRequest) this.fail(error);
+      if (request === this.commentRequest) { this.commentError = true; this.fail(error); }
     } finally {
       if (request === this.commentRequest) this.commentsLoading = false;
     }
+  }
+
+  async refreshConversation(): Promise<void> {
+    const ticket = this.selected;
+    if (!ticket || this.busy || this.commentsLoading) return;
+    const request = ++this.commentRequest;
+    this.commentsLoading = true;
+    this.error = '';
+    try {
+      const entries = await firstValueFrom(this.http.get<Comment[]>('/api/demo/tickets/' + ticket.id + '/comments'));
+      if (request !== this.commentRequest) return;
+      this.comments = entries;
+      this.commentError = false;
+      void this.loadHistory(ticket.id);
+    } catch (error) {
+      if (request === this.commentRequest) { this.commentError = true; this.fail(error); }
+    } finally { if (request === this.commentRequest) this.commentsLoading = false; }
   }
 
   async change(kind: 'assign' | 'status'): Promise<void> {
@@ -329,7 +379,7 @@ export class AppComponent implements OnInit {
 
     try {
       const ticket = await firstValueFrom(
-        this.http.patch<Ticket>('/api/demo/tickets/' + id + '/' + kind, request, {
+        this.http.patch<Ticket>('/api/demo/tickets/' + id + '/' + kind + (kind === 'assign' && !this.demo ? '?agentId=' + this.agentId : ''), request, {
           headers: this.headers(),
         }),
       );
@@ -352,6 +402,7 @@ export class AppComponent implements OnInit {
     if (!this.selected || !this.message.trim() || this.commentsLoading || this.busy) return;
 
     const id = this.selected.id;
+    const request = this.commentRequest;
     this.busy = true;
     this.error = '';
 
@@ -364,7 +415,8 @@ export class AppComponent implements OnInit {
         ),
       );
 
-      if (this.selected?.id === id) {
+      if (this.selected?.id === id && request === this.commentRequest) {
+        this.notice = "Comment posted.";
         this.comments = [...this.comments, comment];
         void this.loadHistory(id);
         this.message = '';

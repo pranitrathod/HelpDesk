@@ -14,7 +14,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class PortfolioConfiguration {
 
   @Bean
-  org.springframework.security.core.userdetails.UserDetailsService portfolioAccounts() {
+  org.springframework.security.core.userdetails.UserDetailsService portfolioAccounts(com.pranit.helpdesk.portfolio.WorkspaceAccounts members) {
     var accounts = new org.springframework.security.provisioning.InMemoryUserDetailsManager();
     var encoder = org.springframework.security.crypto.factory.PasswordEncoderFactories.createDelegatingPasswordEncoder();
     for (String role : java.util.List.of("CUSTOMER", "AGENT", "ADMIN")) {
@@ -22,12 +22,15 @@ public class PortfolioConfiguration {
       accounts.createUser(org.springframework.security.core.userdetails.User.withUsername(username)
           .password(encoder.encode(username)).roles(role).build());
     }
-    return accounts;
+    return login -> accounts.userExists(login)
+        ? accounts.loadUserByUsername(login) : members.authenticate(login);
   }
 
   @Bean
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
+        .requestMatchers("/login", "/register").permitAll()
+        .requestMatchers("/api/demo/invites").hasRole("ADMIN")
         .requestMatchers(HttpMethod.GET, "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
         .requestMatchers("/api/demo/intelligence", "/api/demo/intelligence/**").hasAnyRole("AGENT", "ADMIN")
         .requestMatchers("/api/demo/investigations", "/api/demo/investigations/**").hasAnyRole("AGENT", "ADMIN")

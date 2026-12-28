@@ -24,3 +24,16 @@ create table if not exists incident_reviews (
 create table if not exists incident_outbox (
   ticket_id bigint primary key references tickets(id)
 );
+
+create table if not exists desk_members (
+  user_id bigint primary key references app_users(id),
+  login varchar(48) unique not null,
+  team varchar(36) not null
+);
+create index if not exists desk_team on desk_members(team);
+create table if not exists desk_invites (
+  code varchar(36) primary key,
+  team varchar(36) not null,
+  member_role varchar(16) not null,
+  expires_at timestamp with time zone not null
+);

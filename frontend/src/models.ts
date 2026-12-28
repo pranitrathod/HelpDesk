@@ -39,6 +39,9 @@ export interface Article {
 }
 
 export interface Bootstrap {
+  username: string;
+  demo: boolean;
+  agents: {id:number; name:string}[];
   role: string;
   csrfToken: string;
   tickets: Ticket[];

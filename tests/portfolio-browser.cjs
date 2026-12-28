@@ -27,6 +27,41 @@ const assert = require('node:assert/strict');
     }
   }
   let ticketId;
+  const click=(p,name)=>p.getByRole('button',{name,exact:true}).click();
+  const open=async p=>{await click(p,'Tickets');await click(p,'Audio issue');};
+  async function member(name,code) {
+    const p=await browser.newPage({baseURL:'http://localhost:8080'});
+    p.setDefaultTimeout(8000);
+    p.on('response', r=>{if(r.request().isNavigationRequest()) console.log('Account navigation',r.status(),new URL(r.url()).pathname);});
+    p.on('pageerror',error=>console.log('Page issue',error.message));
+    await p.goto('/login');
+    if (!process.argv[2]) {
+      await p.getByRole('link',{name:'Create account'}).click();
+      if (code) await p.locator('#code').fill(code);
+      else await p.locator('#mode').selectOption('create');
+      await p.locator('#handle').fill(name);
+      await p.locator('#secret').fill('Test-only-12345');
+      if(name==='supervisor1') await p.screenshot({path:'screens/register.png',fullPage:true});
+      await p.locator('#register button').click();
+      await p.getByText(/Account created/).waitFor().catch(async e=>{
+        console.log('Registration view',p.url(),(await p.locator('body').innerText()).slice(-440));
+        await p.screenshot({path:'screens/signup-error.png'});throw e;
+      });
+    }
+    await p.locator('#username').fill(name);
+    await p.locator('#password').fill('Test-only-12345');
+    await p.locator('.submit:visible').click();
+    await p.locator('.identity').waitFor();
+    return p;
+  }
+  if(process.argv[2]){
+    const p=await member('asha01');
+    await open(p);
+    await p.locator('.detail p').filter({hasText:/Status:\s*Resolved/}).waitFor();
+    await p.locator('.comment.reply').filter({hasText:'Replaced cable'}).waitFor();
+    console.log('Postgres restart verified');
+    await browser.close();return;
+  }
   try {
     await page.goto('/login');
     await capture('login');
@@ -75,6 +110,44 @@ const assert = require('node:assert/strict');
     await other.locator('tbody tr').first().waitFor();
     assert.equal(await other.getByText(subject).count(),0);
     console.log('Separate browser isolated');
+    const admin=await member('supervisor1');
+    async function invite(role) {
+      await admin.getByLabel('Invite role').selectOption(role);
+      await click(admin,'Generate invite');
+      return admin.locator('.invites code').innerText();
+    }
+    const customer=await member('asha01',await invite('customer'));
+    const agent=await member('support01',await invite('agent'));
+    const second=await member('second02',await invite('customer'));
+    await click(customer,'New ticket');
+    await customer.locator('[name=title]').fill('Audio issue');
+    await customer.locator('[name=description]').fill('Left speaker has no sound.');
+    await click(customer,'Submit ticket');
+    await customer.locator('[name=message]').fill('Please check the cable');
+    await click(customer,'Post comment');
+    await customer.locator('.comment').waitFor();
+    const id=(await customer.locator('.detail .toolbar small').innerText()).match(/\d+/)[0];
+    await second.reload();await click(second,'Tickets');
+    await second.getByText('No matching tickets.').waitFor();
+    assert.equal((await second.request.get('/api/demo/tickets/'+id+'/comments')).status(),404);
+    await admin.reload();await open(admin);
+    await click(admin,'Assign agent');
+    await admin.getByText('Ticket updated.').waitFor();
+    await agent.reload();await open(agent);
+    await click(agent,'Reply');
+    await agent.locator('[name=message]').fill('Replaced cable');
+    await click(agent,'Post comment');
+    await agent.locator('.comment.reply').waitFor();
+    await agent.getByLabel('New status').selectOption('RESOLVED');
+    await click(agent,'Update status');
+    await agent.getByText('Ticket updated.').waitFor();
+    await click(customer,'Refresh comments');
+    await customer.locator('.comment.reply').filter({hasText:'Replaced cable'}).waitFor();
+    await customer.reload();await open(customer);
+    await customer.locator('.detail p').filter({hasText:/Status:\s*Resolved/}).waitFor();
+    await customer.locator('.comment.reply').waitFor();
+    await customer.screenshot({path:'screens/member.png',fullPage:true});
+    console.log('Cross-browser accounts, customer isolation, reply and resolution verified');
   } catch(e) {
     await page.screenshot({path:'screens/failure.png',fullPage:true});
     throw e;

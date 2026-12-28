@@ -24,25 +24,52 @@ input{width:100%;margin-bottom:18px}button{cursor:pointer;font-weight:600}button
 fieldset{border:0;margin:30px 0 16px;padding:0;min-width:0}legend{padding:0;margin-bottom:10px}.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.roles button{font-size:14px;padding:12px 2px}.roles button[aria-pressed=true]{background:#eeeaff;border-color:#6354cd;color:#4636af}
 small{display:block;font-size:13px;color:#606984;line-height:1.6}[role=alert]{color:#a22239;background:#ffeff0;border-radius:10px;padding:10px}
 @media(max-width:780px){body{display:block}aside{padding:18px 25px}aside h2,.steps{display:none}aside article{max-width:415px}main{padding:34px 22px}h1{font-size:32px}}
+a{color:#4939bd;font-weight:650}select{display:block;width:100%;font:inherit;padding:13px;border-radius:11px;background:white;border:1px solid #cdd3e1;margin-bottom:16px;color:inherit}
+#register:not(:target),main:has(#register:target) #signin{display:none}
+.switch{margin:18px 0;text-align:center;font-size:15px}
+[role=status]{color:#11604d;padding:12px;background:#e3faf2;border-radius:12px}
+#register small{margin:-10px 0 14px}input:focus{border-color:#5449ab}
 </style></head>
 <body><aside><article>
 <div class="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>HelpDesk</div>
 <h2>One ticket.<br><em>Every update.</em></h2>
 <div class="steps"><div><span>1</span>Customer reports an issue</div><div><span>2</span>Admin assigns the ticket</div><div><span>✓</span>Agent resolves the issue</div></div>
 </article></aside>
-<main><article><h1>Sign in</h1><p>Access your HelpDesk workspace.</p>
+<main><article id="register">
+<h1>Create account</h1><p>Join your support team or start a new workspace.</p>
+<p id="failed" role="alert" hidden>Try another username or check the invitation code and password requirements.</p>
+<form action="/register" method="post">
+<input name="_csrf" type="hidden" value="CSRF_VALUE">
+<label for="mode">Workspace</label>
+<select name="mode" id="mode"><option value="join">Join with invitation code</option><option value="create">Create a workspace as admin</option></select>
+<div id="invitation"><label for="code">Invitation code</label><input name="code" id="code" autocomplete="off"><small>Your admin sets your customer, agent or admin role.</small></div>
+<label for="handle">Username</label><input id="handle" name="username" autocomplete="username" pattern="[a-zA-Z][a-zA-Z0-9._\-]{3,39}" maxlength="40" required>
+<small>4–40 characters. Start with a letter. Use letters, numbers, dots, underscores or hyphens.</small>
+<label for="secret">Password</label><input name="password" type="password" id="secret" autocomplete="new-password" minlength="12" maxlength="72" required>
+<small>Use at least 12 characters, up to 72 bytes.</small>
+<button class="submit" type="submit">Create account</button></form>
+<p class="switch"><a href="#signin">Back to sign in</a></p></article>
+<article id="signin"><h1>Sign in</h1><p>Access your HelpDesk workspace.</p>
 LOGIN_ERROR
 <form action="/login" method="post">
 <input type="hidden" name="_csrf" value="CSRF_VALUE">
 <label for="username">Username</label><input id="username" name="username" autocomplete="username" required>
 <label for="password">Password</label><div class="field"><input type="password" id="password" name="password" autocomplete="current-password" required><button type="button" id="show" aria-controls="password">Show</button></div>
 <button class="submit" type="submit">Sign in</button>
-<fieldset><legend>Fill in a demo account</legend><div class="roles">
+<p class="switch">New to HelpDesk? <a href="#register">Create account</a></p><fieldset><legend>Fill in a demo account</legend><div class="roles">
 <button type="button" value="customer">Customer</button><button type="button" value="admin">Admin</button><button type="button" value="agent">Agent</button>
 </div></fieldset>
-<small>Use fictional data. Switch roles in this browser to follow the same ticket. Demo data resets when the server restarts.</small>
+<small>Demo accounts share sample tickets in this browser only. Use fictional information.</small>
 </form></article></main>
 <script>
+const workspaceMode=document.querySelector('#mode');
+workspaceMode.onchange=()=>{
+  document.querySelector('#invitation').hidden=workspaceMode.value==='create';
+  document.querySelector('#code').required=workspaceMode.value==='join';
+};
+workspaceMode.onchange();
+document.querySelector('#failed').hidden=!location.search.includes('registration=failed');
+</script><script>
 const userField=document.querySelector('#username'), passField=document.querySelector('#password');
 const toggle=document.querySelector('#show'), roles=document.querySelectorAll('.roles button');
 function selectRole(choice){roles.forEach(button=>button.setAttribute('aria-pressed',String(button===choice)))}
