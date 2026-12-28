@@ -9,6 +9,9 @@ async function exercise(browser, role) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let analyses = 0;
+  page.on('response', response => {
+    if (response.status() >= 500 && response.status() !== 503) errors.push(response.url());
+  });
   page.on('request', request => {
     if (request.url().endsWith('/api/demo/intelligence')) analyses++;
   });
@@ -47,9 +50,15 @@ async function exercise(browser, role) {
       await button('Post comment').click();
       await page.locator('.comment.reply').waitFor();
       assert.equal(analyses, 0);
+      await button('Back to tickets').click();
+      assert.equal(await page.getByLabel('Search tickets').inputValue(), '');
+      assert.equal(await page.getByLabel('Filter status').inputValue(), 'ALL');
+      await button('Earbud audio check').click();
+      await page.locator('.comment.reply').waitFor();
     } else {
       const triage = page.locator('.triage');
       await triage.getByText('Recommended next step').waitFor();
+      assert.match(await triage.innerText(), /Billing/);
       assert.doesNotMatch(await triage.innerText(), /sentiment|potion|cosine|spring ai/i);
       assert.equal(await button('Assign demo agent').count(), role === 'admin' ? 1 : 0);
       if (role === 'admin') {
@@ -63,6 +72,9 @@ async function exercise(browser, role) {
       await triage.getByRole('button', {name:'Retry'}).click();
       await triage.getByText('Recommended next step').waitFor();
       assert.equal(analyses, 3);
+      assert.match(await triage.innerText(), /Product defect/);
+      assert.match(await triage.innerText(), /inspection/);
+      assert.doesNotMatch(await triage.innerText(), /refund|Billing/);
     }
     for (const width of [1280, 390]) {
       await page.setViewportSize({width, height: 840});
@@ -71,6 +83,17 @@ async function exercise(browser, role) {
       await page.screenshot({path:'screens/'+role+'-'+width+'.png', fullPage:true});
       assert.ok(overflow <= 1);
     }
+    if (role !== 'customer') {
+      await button('Investigations').click();
+      await page.getByText('Incident investigations').waitFor();
+      await button('Refresh evidence').click();
+      await page.locator('article.investigation').first().waitFor();
+    }
+    await page.reload();
+    await page.locator('.identity').waitFor();
+    await button('Tickets').click();
+    await page.getByLabel('Search tickets').fill('nonexistent-example-97001');
+    await page.getByText('No matching tickets.').waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS',role);
   } finally {

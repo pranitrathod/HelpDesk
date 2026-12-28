@@ -34,7 +34,7 @@ public class IntelligenceController {
 
     if (text.isBlank() || text.length() > 4201)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter 1–4201 characters.");
-    String category = embeddings.available() ? embeddings.route(text) : classifyCategory(text);
+    String category = classifyCategory(text);
     String priority = classifyPriority(text);
     return Map.of(
         "category", category,
@@ -45,6 +45,8 @@ public class IntelligenceController {
   private String guidance(String text, String category, String priority) {
     String fallback = suggestedAction(category, priority);
     if (!embeddings.available() || "CRITICAL".equals(priority)) return fallback;
+    // The warranty article tells customers to create a ticket. Staff already have one.
+    if ("Product defect".equals(category)) return fallback;
     double best = MIN_ARTICLE_SIMILARITY;
     String result = fallback;
     for (var article : articles.findByPublishedTrueOrderByUpdatedAtDesc()) {
@@ -72,23 +74,27 @@ public class IntelligenceController {
   }
 
   private String classifyCategory(String text) {
-    if (containsAny(text, "refund|payment|charged|billing")) {
-      return "Billing";
-    }
-    if (containsAny(text, "broken|defect|not working|fault|cooling")) {
+    // Explicit symptoms are stronger evidence than the nearest embedding.
+    if (containsAny(text, "not charging|won't charge|will not charge|stopped charging|not powering on")) {
       return "Product defect";
     }
-    if (containsAny(text, "delivery|shipping|late|parcel")) {
+    if (containsAny(text, "refund|payment|charged|billing|paid twice|debit|double charge|duplicate charge")) {
+      return "Billing";
+    }
+    if (containsAny(text, "broken|defect|not working|fault|cooling|damaged|warranty")) {
+      return "Product defect";
+    }
+    if (containsAny(text, "delivery|shipping|late|parcel|shipment")) {
       return "Delivery";
     }
-    return "General support";
+    return embeddings.available() ? embeddings.route(text) : "General support";
   }
 
   private String classifyPriority(String text) {
     if (containsAny(text, "fire|smoke|injury|electric shock")) {
       return "CRITICAL";
     }
-    if (containsAny(text, "urgent|not working|refund|days|broken")) {
+    if (containsAny(text, "urgent|not working|not charging|refund|broken")) {
       return "HIGH";
     }
     return "MEDIUM";
@@ -110,6 +116,6 @@ public class IntelligenceController {
   }
 
   private static boolean containsAny(String text, String alternatives) {
-    return text.matches("(?s).*(" + alternatives + ").*");
+    return java.util.regex.Pattern.compile("\\b(?:" + alternatives + ")\\b").matcher(text).find();
   }
 }

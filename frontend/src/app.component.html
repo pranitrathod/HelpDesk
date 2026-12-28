@@ -260,7 +260,7 @@
           </strong>
           {{label(t.status)}}
         </p>
-        <div class="toolbar" *ngIf="role === 'agent' || role === 'admin'">
+        <div class="toolbar staff-actions" *ngIf="isStaff">
           <button *ngIf="role === 'admin'" [disabled]="busy || t.status==='CLOSED'" (click)="change('assign')">
             Assign demo agent
           </button>
@@ -278,7 +278,7 @@
           <p *ngIf="aiBusy">Reviewing this ticket…</p>
           <p *ngIf="aiFailed">Suggestions unavailable. <button (click)="analyze(t)">Retry</button></p>
           <ng-container *ngIf="aiResult as result">
-            <p>Suggested category <strong>{{result.category}}</strong> · Priority <strong>{{label(result.priority)}}</strong></p>
+            <p class="recommendations"><span>Category <strong>{{result.category}}</strong></span> <span>Suggested priority <strong>{{label(result.priority)}}</strong></span></p>
             <strong>Recommended next step</strong>
             <p>{{result.suggestion}}</p>
           </ng-container>
@@ -299,7 +299,8 @@
         <h3>
           Conversation
         </h3>
-        <p *ngIf="!comments.length">
+        <p *ngIf="commentsLoading" role="status">Loading conversation…</p>
+        <p *ngIf="!commentsLoading && !comments.length">
           No comments yet.
         </p>
         <div *ngFor="let c of comments" class="comment" [class.reply]="c.parentCommentId">
@@ -328,7 +329,7 @@
             <textarea name="message" [(ngModel)]="message" required maxlength="2000" placeholder="Use fictional details only">
             </textarea>
           </label>
-          <button class="primary" [disabled]="busy || !message.trim()">
+          <button class="primary" [disabled]="busy || commentsLoading || !message.trim()">
             Post comment
           </button>
         </form>

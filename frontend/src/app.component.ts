@@ -21,6 +21,8 @@ export class AppComponent implements OnInit {
   history: HistoryEntry[] = [];
   historyState: 'loading' | 'ready' | 'error' = 'loading';
   private historyRequest = 0;
+  private commentRequest = 0;
+  commentsLoading = false;
   catalog: Catalog[] = [];
   articles: Article[] = [];
   selected: Ticket | null = null;
@@ -173,6 +175,8 @@ export class AppComponent implements OnInit {
   navigate(page: string): void {
     this.page = page;
     if (page === 'Investigations') void this.loadInvestigations();
+    ++this.commentRequest;
+    this.commentsLoading = false;
     ++this.analysisRequest;
     this.aiResult = null;
     this.selected = null;
@@ -261,6 +265,8 @@ export class AppComponent implements OnInit {
       this.title = '';
       this.description = '';
       this.priority = 'MEDIUM';
+      this.query = '';
+      this.filter = 'ALL';
       this.page = 'Tickets';
       this.replace(ticket);
       this.comments = [];
@@ -277,6 +283,8 @@ export class AppComponent implements OnInit {
   }
 
   async select(ticket: Ticket): Promise<void> {
+    const request = ++this.commentRequest;
+    this.commentsLoading = true;
     this.selected = ticket;
     this.notice = '';
     if (this.isStaff) void this.analyze(ticket);
@@ -293,11 +301,13 @@ export class AppComponent implements OnInit {
         this.http.get<Comment[]>('/api/demo/tickets/' + ticket.id + '/comments'),
       );
 
-      if (this.selected?.id === ticket.id) {
+      if (request === this.commentRequest) {
         this.comments = comments;
       }
     } catch (error) {
-      this.fail(error);
+      if (request === this.commentRequest) this.fail(error);
+    } finally {
+      if (request === this.commentRequest) this.commentsLoading = false;
     }
   }
 
@@ -331,7 +341,7 @@ export class AppComponent implements OnInit {
   }
 
   async comment(): Promise<void> {
-    if (!this.selected || !this.message.trim() || this.busy) return;
+    if (!this.selected || !this.message.trim() || this.commentsLoading || this.busy) return;
 
     const id = this.selected.id;
     this.busy = true;
@@ -349,9 +359,6 @@ export class AppComponent implements OnInit {
       if (this.selected?.id === id) {
         this.comments = [...this.comments, comment];
         void this.loadHistory(id);
-      }
-
-      if (this.selected?.id === id) {
         this.message = '';
         this.replyTo = null;
       }
