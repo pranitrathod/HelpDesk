@@ -42,7 +42,16 @@ public class PortfolioController {
     this.articles = articles;
   }
 
-  record Viewer(Long customer, Long agent) {}
+  record Viewer(Long customer, Long agent, Long admin) {
+    Long actor(java.security.Principal principal) {
+      return switch (principal.getName()) {
+        case "customer" -> customer;
+        case "admin" -> admin;
+        case "agent" -> agent;
+        default -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+      };
+    }
+  }
 
   record Bootstrap(String role, String csrfToken, List<TicketResponse> tickets, List<CatalogItemResponse> catalog, List<ArticleResponse> articles) {}
 
@@ -68,13 +77,14 @@ public class PortfolioController {
       session.setAttribute("portfolioViewer", workspace);
       return workspace;
     }
-    if (users.count() >= 200) {
+    if (workspaces.size() >= 100) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Demo capacity reached; please revisit after a restart.");
     }
     String tag = UUID.randomUUID().toString();
     var customer = users.save(new AppUser("Demo customer", tag+"@example.invalid", "not-a-login", Role.USER));
     var agent = users.save(new AppUser("Demo support agent", "agent-"+tag+"@example.invalid", "not-a-login", Role.AGENT));
-    var viewer = new Viewer(customer.getId(), agent.getId());
+    var admin = users.save(new AppUser("Demo admin", "admin-"+tag+"@example.invalid", "not-a-login", Role.ADMIN));
+    var viewer = new Viewer(customer.getId(), agent.getId(), admin.getId());
     seed(viewer, "Wireless headphones not charging", "Charging indicator remains off after trying another cable.", Priority.HIGH, TicketStatus.OPEN);
     seed(viewer, "Replacement request for damaged keyboard", "Packaging was damaged and two keys are unresponsive.", Priority.MEDIUM, TicketStatus.IN_PROGRESS);
     seed(viewer, "Warranty eligibility for a monitor", "Confirm warranty coverage for a display issue.", Priority.LOW, TicketStatus.RESOLVED);
@@ -112,7 +122,7 @@ public class PortfolioController {
     if (status != TicketStatus.OPEN) {
       var assignment = new AssignTicketRequest();
       assignment.setAgentId(viewer.agent());
-      tickets.assign(ticket.getId(), assignment, viewer.agent());
+      tickets.assign(ticket.getId(), assignment, viewer.admin());
       if (status != TicketStatus.IN_PROGRESS) {
         var update = new UpdateStatusRequest();
         update.setStatus(status);
@@ -132,7 +142,7 @@ public class PortfolioController {
   @GetMapping("/tickets/{id}/history")
   public List<TicketJournal.Entry> history(HttpSession session, @PathVariable Long id) {
     var viewer = owned(session, id);
-    return journal.list(id, viewer.customer());
+    return journal.list(id, viewer.customer(), viewer.admin());
   }
 
   @GetMapping("/bootstrap")
@@ -159,14 +169,14 @@ public class PortfolioController {
     var viewer = owned(session, id);
     var request = new AssignTicketRequest();
     request.setAgentId(viewer.agent());
-    return tickets.assign(id, request, viewer.agent());
+    return tickets.assign(id, request, viewer.admin());
   }
 
   @PatchMapping("/tickets/{id}/status")
 
-  public TicketResponse status(HttpSession session, @PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
+  public TicketResponse status(HttpSession session, @PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request, java.security.Principal principal) {
     var viewer = owned(session, id);
-    return tickets.updateStatus(id, request, viewer.agent());
+    return tickets.updateStatus(id, request, viewer.actor(principal));
   }
 
   @GetMapping("/tickets/{id}/comments")
@@ -183,6 +193,6 @@ public class PortfolioController {
     if (tickets.comments(id).size() >= 20) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demo comment limit reached.");
     }
-    return tickets.addComment(id, request, "customer".equals(principal.getName()) ? viewer.customer() : viewer.agent());
+    return tickets.addComment(id, request, viewer.actor(principal));
   }
 }

@@ -58,6 +58,8 @@ const assert = require('node:assert/strict');
     await openTicket('Customer');
     await page.locator('.detail p').filter({hasText:/Status:\s*Resolved/}).waitFor();
     assert.equal(await page.locator('.triage').count(),0);
+    await page.locator('.history li').filter({hasText:/Assigned\s*Admin/i}).waitFor();
+    await page.locator('.history li').filter({hasText:/Resolved\s*Support agent/i}).waitFor();
     await capture('resolved');
     await page.reload();
     await button('Tickets').click();
