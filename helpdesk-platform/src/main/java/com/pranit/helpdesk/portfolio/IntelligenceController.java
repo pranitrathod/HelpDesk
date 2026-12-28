@@ -56,18 +56,13 @@ public class IntelligenceController {
   public Map<String, String> analyze(@RequestBody Complaint complaint) {
     String text = complaint.text() == null ? "" : complaint.text().toLowerCase(Locale.ROOT);
 
-    if (text.isBlank() || text.length() > 4000) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Enter 1–4000 characters.");
+    if (text.isBlank() || text.length() > 4201) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Enter 1–4201 characters.");
     String category = embeddings.available() ? embeddings.route(text) : classifyCategory(text);
     String priority = classifyPriority(text);
-    String sentiment = containsAny(text, "angry|frustrated|terrible|unacceptable")
-        ? "Frustrated" : "Neutral";
-
     return Map.of(
         "category", category,
         "priority", priority,
-        "sentiment", sentiment,
-        "suggestion", guidance(text, category, priority),
-        "mode", embeddings.available() ? "Spring AI · Potion embeddings · cosine similarity" : "Keyword routing");
+        "suggestion", guidance(text, category, priority));
   }
 
   private String classifyCategory(String text) {

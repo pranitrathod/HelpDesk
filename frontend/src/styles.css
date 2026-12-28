@@ -636,3 +636,14 @@ nav button.current { background: linear-gradient(120deg,#3d4e8b,#29345b); box-sh
 .investigation {margin: 16px 0;}
 .investigation label {display:block;margin-top:1rem;}
 .investigation textarea {display:block;width:100%;margin:.5rem 0;}
+
+.identity { display:inline-flex; align-items:center; gap:9px; font-weight:650; font-size:14px; }
+.portrait { width:40px; height:40px; color:#c4b5fd; border-radius:50%; box-shadow:0 0 0 2px white,0 0 0 3px #dedfea; }
+.identity[data-role=agent] .portrait { color:#7ae1ce; }
+.identity[data-role=admin] .portrait { color:#ffcb73; }
+.triage { margin:20px 0; padding:18px 20px; background:#f4f2ff; border:1px solid #ded8fc; border-radius:14px; color:#292340; }
+.triage h3 { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0; color:#49329c; }
+.triage small { font-size:12px; padding:4px 8px; border-radius:12px; background:#e6dfff; color:#483398; }
+.triage p:last-child { margin-bottom:0; }
+.detail, .comment, .spotlight h2 { overflow-wrap:anywhere; }
+.detail p { white-space:pre-wrap; }
