@@ -1,5 +1,6 @@
 package com.pranit.helpdesk.controller;
 
+import com.pranit.helpdesk.portfolio.DemoAccounts;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 public class PortfolioLogin {
   private final String page;
 
-  private final com.pranit.helpdesk.portfolio.DemoAccounts accounts;
+  private final DemoAccounts accounts;
 
   @PostMapping("/signup")
   public org.springframework.web.servlet.view.RedirectView signup(
@@ -28,7 +29,7 @@ public class PortfolioLogin {
     return new org.springframework.web.servlet.view.RedirectView("/login");
   }
 
-  public PortfolioLogin(com.pranit.helpdesk.portfolio.DemoAccounts accounts) throws IOException {
+  public PortfolioLogin(DemoAccounts accounts) throws IOException {
     this.accounts = accounts;
     page = new ClassPathResource("portfolio-login.html").getContentAsString(StandardCharsets.UTF_8);
   }
@@ -36,22 +37,17 @@ public class PortfolioLogin {
   @GetMapping(value = "/login", produces = "text/html;charset=UTF-8")
   public String login(
       HttpSession session, CsrfToken csrf, @RequestParam(required = false) String error) {
-    var options =
-        com.pranit.helpdesk.portfolio.DemoAccounts.PEOPLE.stream()
-            .map(
-                a ->
-                    "<option value='"
-                        + a.login()
-                        + "'>"
-                        + a.login()
-                        + " · "
-                        + a.name()
-                        + "</option>")
-            .collect(java.util.stream.Collectors.joining());
+    var directory = DemoAccounts.DIRECTORY.stream()
+        .map(profile -> """
+            <button type="button" class="profile" data-pass="%s" value="%s">
+              <span>%s</span><small>%s</small>
+            </button>
+            """.formatted(profile.password(), profile.name(), profile.name(), profile.role()))
+        .collect(java.util.stream.Collectors.joining());
     Object result = session.getAttribute("registrationStatus");
     session.removeAttribute("registrationStatus");
     return page.replace("REGISTRATION_STATUS", result == null ? "" : result.toString())
-        .replace("DEMO_OPTIONS", options)
+        .replace("DEMO_DIRECTORY", directory)
         .replace("CSRF_VALUE", org.springframework.web.util.HtmlUtils.htmlEscape(csrf.getToken()))
         .replace(
             "LOGIN_ERROR",

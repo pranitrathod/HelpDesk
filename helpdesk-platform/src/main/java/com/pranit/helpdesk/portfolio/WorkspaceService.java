@@ -52,7 +52,12 @@ public class WorkspaceService {
           case "admin" -> Role.ADMIN;
           default -> Role.USER;
         };
-    String name = person.name() + " (" + person.login() + ")";
+    String roleLabel = switch (role) {
+      case AGENT -> "Agent";
+      case ADMIN -> "Admin";
+      default -> "Customer";
+    };
+    String name = person.name() + " (" + roleLabel + ")";
     var row =
         users.save(new AppUser(name, UUID.randomUUID() + "@example.invalid", "disabled", role));
     return new Member(row.getId(), name, person.role());
@@ -71,7 +76,9 @@ public class WorkspaceService {
       if (spaces.size() >= 100) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
       key = UUID.randomUUID().toString();
       people = new ConcurrentHashMap<>();
-      for (var person : DemoAccounts.PEOPLE) people.put(person.login(), create(person));
+      for (var profile : DemoAccounts.DIRECTORY) {
+        people.put(profile.name(), create(accounts.account(profile.name())));
+      }
       seed(people);
       spaces.put(key, people);
       response.addHeader(
@@ -86,7 +93,7 @@ public class WorkspaceService {
               .toString());
     }
     // Returning customers can only see their own reports, even from another browser.
-    if (!DemoAccounts.PEOPLE.contains(account)) {
+    if (DemoAccounts.DIRECTORY.stream().noneMatch(p -> p.name().equals(account.login()))) {
       registered.putIfAbsent(account.login(), people);
       people = registered.get(account.login());
       people.computeIfAbsent(account.login(), ignored -> create(account));
@@ -97,10 +104,10 @@ public class WorkspaceService {
   }
 
   private void seed(Map<String, Member> people) {
-    long asha = people.get("customer").id();
-    long kabir = people.get("customer2").id();
-    long neha = people.get("customer3").id();
-    long admin = people.get("admin").id();
+    long asha = people.get("Asha Rao").id();
+    long kabir = people.get("Kabir Shah").id();
+    long neha = people.get("Neha Iyer").id();
+    long admin = people.get("Priya Nair").id();
     long delivery =
         report(
             asha,
@@ -119,7 +126,7 @@ public class WorkspaceService {
     long monitor = report(asha, "Monitor warranty", "Please confirm my warranty end date.");
     var status = new UpdateStatusRequest();
     status.setStatus(TicketStatus.RESOLVED);
-    tickets.updateStatus(monitor, status, people.get("agent2").id());
+    tickets.updateStatus(monitor, status, people.get("Dev Patel").id());
     long shipping =
         report(
             kabir,
@@ -128,7 +135,7 @@ public class WorkspaceService {
     payments.request(
         kabir,
         shipping,
-        people.get("admin2").id(),
+        people.get("Arjun Das").id(),
         new TicketPayments.Request("Next-day delivery for cable", new BigDecimal("99")));
     payments.pay(
         kabir,

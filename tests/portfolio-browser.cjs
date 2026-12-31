@@ -16,8 +16,13 @@ const assert = require("node:assert/strict");
   page.setDefaultTimeout(10000);
   const button = (name) => page.getByRole("button", { name, exact: true });
   const subject = "Keyboard stopped responding";
+  async function chooseProfile(tab, name) {
+    await tab.locator("#directory summary").click();
+    await tab.locator(".profile").filter({ hasText: name }).click();
+    assert.equal(await tab.locator("#username").inputValue(), name);
+  }
   async function signIn(role) {
-    await button(role).click();
+    await chooseProfile(page, role === "Customer" ? "Asha Rao" : "Priya Nair");
     await button("Sign in").click();
     await page
       .locator('.identity[data-role="' + role.toLowerCase() + '"]')
@@ -142,11 +147,11 @@ const assert = require("node:assert/strict");
     await button("Resolve 2 tickets").click();
     await page.getByText(/2 tickets resolved/).waitFor();
     for (const [login, report] of [
-      ["customer2", "UPI payment succeeded but order is missing"],
-      ["customer3", "No order confirmation after checkout"],
+      ["Kabir Shah", "UPI payment succeeded but order is missing"],
+      ["Neha Iyer", "No order confirmation after checkout"],
     ]) {
       await button("Sign out").click();
-      await page.locator("#people").selectOption(login);
+      await chooseProfile(page, login);
       await button("Sign in").click();
       await button("Tickets").click();
       await button(report).click();
@@ -176,7 +181,7 @@ const assert = require("node:assert/strict");
     await page.getByText("Ticket updated.").waitFor();
     console.log("Admin assigned", ticketId);
     await button("Sign out").click();
-    await page.locator("#people").selectOption("agent3");
+    await chooseProfile(page, "Meera Joshi");
     await button("Sign in").click();
     await button("Tickets").click();
     await button(subject).click();
@@ -211,7 +216,7 @@ const assert = require("node:assert/strict");
     console.log("Customer verified after login and reload", ticketId);
     const other = await browser.newPage();
     await other.goto("http://localhost:8080/login");
-    await other.getByRole("button", { name: "Agent", exact: true }).click();
+    await chooseProfile(other, "Riya Sen");
     await other.getByRole("button", { name: "Sign in", exact: true }).click();
     await other.locator(".identity").waitFor();
     await other.getByRole("button", { name: "Tickets", exact: true }).click();

@@ -6,15 +6,15 @@ Can several checkout complaints be traced to the same incident? HelpDesk groups 
 
 ## Try the hosted application
 
-Choose a profile on the sign-in page to fill the demo credentials. Sign out to switch roles in the same browser. Each browser gets its own demo workspace. Use fictional information only. Sign up creates a customer account. Public registration never grants a staff role.
+Open Demo directory and select a full name to fill the sign-in form. The full name is the username. Sign out to switch roles in the same browser. Each browser gets its own demo workspace. Use fictional information only. Sign up creates a customer account. Public registration never grants a staff role.
 
 | Account | Walkthrough |
 | --- | --- |
-| customer · Asha Rao | Review the ₹149 express delivery request on the keyboard ticket. Try Improve with AI on a new ticket. |
-| customer2 · Kabir Shah | Check a paid delivery request and an order missing after a UPI payment. |
-| customer3 · Neha Iyer | Check an order that was never confirmed after checkout. |
-| admin, admin2, admin3 | Review the requester, payment state and timeline. Assign an agent or request a specific payment. |
-| agent, agent2, agent3, agent4, agent5 | Respond to tickets or review the proposed incident. |
+| Customer · Asha Rao | Review the ₹149 express delivery request on the keyboard ticket. Try Improve with AI on a new ticket. |
+| Customer · Kabir Shah | Check a paid delivery request and an order missing after a UPI payment. |
+| Customer · Neha Iyer | Check an order that was never confirmed after checkout. |
+| Admin · Priya Nair, Arjun Das, Sara Roy | Review the requester, payment state and timeline. Assign an agent or request a specific payment. |
+| Agent · Riya Sen, Dev Patel, Meera Joshi, Anil Singh, Zoya Khan | Respond to tickets or review the proposed incident. |
 
 In Investigations, compare Kabir’s and Neha’s reports. Accept the group, select the affected tickets and enter a customer-safe resolution. Each selected customer receives a separate comment. The transaction checks membership and the evidence revision before changing any status. Rejected groups cannot be resolved together.
 

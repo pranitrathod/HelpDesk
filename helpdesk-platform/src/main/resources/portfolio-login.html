@@ -199,29 +199,45 @@
       .submit:hover {
         background: #4032b2;
       }
-      fieldset {
-        border: 0;
-        margin: 30px 0 16px;
-        padding: 0;
-        min-width: 0;
+      details {
+        border-top: 1px solid #e2e4ee;
+        padding: 14px 0;
       }
-      legend {
-        padding: 0;
-        margin-bottom: 10px;
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+        color: #433699;
+        font-size: 15px;
       }
-      .roles {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+      .directory {
+        max-height: 240px;
+        overflow: auto;
+        border: 1px solid #dfdfef;
+        border-radius: 12px;
+        margin-top: 10px;
       }
-      .roles button {
+      .profile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        border: none;
+        border-radius: 0;
+        padding: 11px 15px;
         font-size: 14px;
-        padding: 12px 2px;
       }
-      .roles button[aria-pressed="true"] {
-        background: #eeeaff;
-        border-color: #6354cd;
-        color: #4636af;
+      .profile + .profile {
+        border-top: 1px solid #ececf4;
+      }
+      .profile small {
+        text-transform: capitalize;
+        font-weight: 500;
+      }
+      .profile:focus-visible {
+        outline-offset: -3px;
+      }
+      details > small {
+        margin-top: 8px;
       }
       small {
         display: block;
@@ -256,32 +272,14 @@
           font-size: 32px;
         }
       }
-      select {
-        width: 100%;
-        padding: 12px;
-        border: 1px solid #cdd3e1;
-        border-radius: 11px;
-        background: white;
-        font: inherit;
-        margin: 0 0 16px;
-        color: inherit;
-      }
       .switch {
         border: none;
         color: #5144cb;
         padding: 6px 0;
         margin: 10px 0 18px;
       }
-      fieldset {
-        border-top: 1px solid #e2e4ee;
-        margin-top: 0;
-        padding-top: 12px;
-      }
       [hidden] {
         display: none !important;
-      }
-      .roles {
-        margin-bottom: 12px;
       }
       [role="status"] {
         color: #146742;
@@ -341,19 +339,11 @@
           </div>
           <button class="submit" type="submit">Sign in</button>
           <button type="button" class="switch">New here? Sign up</button>
-          <fieldset>
-            <legend>Try a demo account</legend>
-            <div class="roles">
-              <button type="button" value="customer">Customer</button
-              ><button type="button" value="admin">Admin</button
-              ><button type="button" value="agent">Agent</button>
-            </div>
-            <label for="people">Choose a profile</label
-            ><select id="people">
-              <option value="">Select a role above</option>
-              DEMO_OPTIONS
-            </select>
-          </fieldset>
+          <details id="directory">
+            <summary>Demo directory</summary>
+            <small>Choose a name to fill in the sign-in details.</small>
+            <div class="directory">DEMO_DIRECTORY</div>
+          </details>
           <small
             >Use fictional data. Switch roles in this browser to follow the same
             ticket. Accounts and tickets reset on restart.</small
@@ -365,38 +355,27 @@
       const get = (selector) => document.querySelector(selector);
       const form = get("form"),
         username = get("#username"),
-        password = get("#password"),
-        people = get("#people");
-      const roles = document.querySelectorAll(".roles button");
-      function fill(login) {
-        username.value = password.value = login;
-        people.value = login;
-        roles.forEach((button) =>
-          button.setAttribute(
-            "aria-pressed",
-            String(login.startsWith(button.value)),
-          ),
-        );
-      }
-      roles.forEach((button) => (button.onclick = () => fill(button.value)));
-      people.onchange = () => fill(people.value);
-      for (const input of [username, password])
-        input.oninput = () => {
-          people.value = "";
-          roles.forEach((button) =>
-            button.setAttribute("aria-pressed", "false"),
-          );
+        password = get("#password");
+      for (const profile of document.querySelectorAll(".profile")) {
+        profile.onclick = () => {
+          username.value = profile.value;
+          password.value = profile.dataset.pass;
+          password.type = "password";
+          get("#show").textContent = "Show";
+          get("#directory").open = false;
+          get(".submit").focus();
         };
+      }
       get("#show").onclick = () => {
         password.type = password.type === "password" ? "text" : "password";
         get("#show").textContent =
           password.type === "password" ? "Show" : "Hide";
       };
       function mode(signup) {
-        fill("");
+        form.reset();
         form.action = signup ? "/signup" : "/login";
         get("#registration").hidden = !signup;
-        get("fieldset").hidden = signup;
+        get("#directory").hidden = signup;
         get("#name").required = signup;
         get("h1").textContent = get(".submit").textContent = signup
           ? "Sign up"
@@ -419,9 +398,10 @@
       if (registration === "invalid" || registration === "created") {
         mode(registration === "invalid");
         get("#feedback").hidden = false;
-        get("#feedback").textContent = registration === "created"
-          ? "Account created. Sign in with your new credentials."
-          : "Unable to register. Use a different username, a name in English letters and a valid password.";
+        get("#feedback").textContent =
+          registration === "created"
+            ? "Account created. Sign in with your new credentials."
+            : "Unable to register. Use a different username, a name in English letters and a valid password.";
       }
     </script>
   </body>

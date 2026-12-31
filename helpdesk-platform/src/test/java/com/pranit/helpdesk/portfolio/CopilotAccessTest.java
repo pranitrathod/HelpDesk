@@ -36,9 +36,9 @@ class CopilotAccessTest {
 
   @Test
   void copilotIsStaffOnlyAndReturnsOnlyActionableFields() throws Exception {
-    mvc.perform(complaint("Delayed order").with(user("customer").roles("CUSTOMER")))
+    mvc.perform(complaint("Delayed order").with(user("Asha Rao").roles("CUSTOMER")))
         .andExpect(status().isForbidden());
-    mvc.perform(complaint("Delayed order").with(user("admin").roles("ADMIN")))
+    mvc.perform(complaint("Delayed order").with(user("Priya Nair").roles("ADMIN")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.category").isString())
         .andExpect(jsonPath("$.priority").isString())
@@ -59,7 +59,7 @@ class CopilotAccessTest {
 
   private MockHttpServletRequestBuilder complaint(String text) throws Exception {
     return post("/api/demo/intelligence")
-        .with(user("agent").roles("AGENT"))
+        .with(user("Riya Sen").roles("AGENT"))
         .with(csrf())
         .contentType("application/json")
         .content(json.writeValueAsString(new IntelligenceController.Complaint(text)));
@@ -77,7 +77,7 @@ class CopilotAccessTest {
 
   @Test
   void onlyOwnerCanPayAndRetriesReturnOneReceipt() throws Exception {
-    var customer = user("customer").roles("CUSTOMER");
+    var customer = user("Asha Rao").roles("CUSTOMER");
     var session = new org.springframework.mock.web.MockHttpSession();
     var other = new org.springframework.mock.web.MockHttpSession();
     for (var workspace : java.util.List.of(session, other)) {
@@ -105,7 +105,7 @@ class CopilotAccessTest {
     payments.request(
         viewer.self().id(),
         ticket,
-        viewer.people().get("admin").id(),
+        viewer.people().get("Priya Nair").id(),
         new TicketPayments.Request("Replacement delivery", new java.math.BigDecimal("499")));
     String checkout =
         """
@@ -135,7 +135,7 @@ class CopilotAccessTest {
       org.springframework.mock.web.MockHttpSession session, String body) {
     return post("/api/demo/payments")
         .session(session)
-        .with(user("customer").roles("CUSTOMER"))
+        .with(user("Asha Rao").roles("CUSTOMER"))
         .with(csrf())
         .contentType("application/json")
         .content(body);
