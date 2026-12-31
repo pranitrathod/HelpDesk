@@ -13,12 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo/intelligence")
 public class IntelligenceController {
 
+  private final TicketAssistant assistant;
   private final SupportEmbeddings embeddings;
 
   private final com.pranit.helpdesk.repository.KnowledgeArticleRepository articles;
 
-  public IntelligenceController(SupportEmbeddings embeddings,
+  public IntelligenceController(TicketAssistant assistant, SupportEmbeddings embeddings,
       com.pranit.helpdesk.repository.KnowledgeArticleRepository articles) {
+    this.assistant = assistant;
     this.embeddings = embeddings;
     this.articles = articles;
   }
@@ -59,39 +61,12 @@ public class IntelligenceController {
     String text = complaint.text() == null ? "" : complaint.text().toLowerCase(Locale.ROOT);
 
     if (text.isBlank() || text.length() > 4201) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Enter 1–4201 characters.");
-    String category = classifyCategory(text);
-    String priority = classifyPriority(text);
+    String category = assistant.classifyCategory(text);
+    String priority = assistant.classifyPriority(text);
     return Map.of(
         "category", category,
         "priority", priority,
         "suggestion", guidance(text, category, priority));
-  }
-
-  private String classifyCategory(String text) {
-    // Explicit symptoms are stronger evidence than the nearest embedding.
-    if (containsAny(text, "not charging|won't charge|will not charge|stopped charging|not powering on")) {
-      return "Product defect";
-    }
-    if (containsAny(text, "refund|payment|charged|billing|paid twice|debit|double charge|duplicate charge")) {
-      return "Billing";
-    }
-    if (containsAny(text, "broken|defect|not working|fault|cooling|damaged|warranty")) {
-      return "Product defect";
-    }
-    if (containsAny(text, "delivery|shipping|late|parcel|shipment")) {
-      return "Delivery";
-    }
-    return embeddings.available() ? embeddings.route(text) : "General support";
-  }
-
-  private String classifyPriority(String text) {
-    if (containsAny(text, "fire|smoke|injury|electric shock")) {
-      return "CRITICAL";
-    }
-    if (containsAny(text, "urgent|not working|not charging|refund|broken")) {
-      return "HIGH";
-    }
-    return "MEDIUM";
   }
 
   private String suggestedAction(String category, String priority) {
@@ -111,7 +86,4 @@ public class IntelligenceController {
     };
   }
 
-  private boolean containsAny(String text, String alternatives) {
-    return java.util.regex.Pattern.compile("\\b(?:" + alternatives + ")\\b").matcher(text).find();
-  }
 }

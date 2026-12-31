@@ -40,7 +40,7 @@ jobs:
           jq -e '.tickets | length >= 3' bootstrap.json
           csrf=$(jq -r '.csrfToken' bootstrap.json)
           curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' http://localhost:8080/api/demo/tickets > ticket.json
-          jq -e '.status == "OPEN" and .priority == "HIGH"' ticket.json
+          jq -e '.status == "OPEN" and .priority == "MEDIUM"' ticket.json
           id=$(jq -r '.id' ticket.json)
           retry=$(curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' "$base/api/demo/tickets" | jq -r '.id')
           test "$retry" = "$id"

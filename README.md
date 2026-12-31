@@ -6,15 +6,19 @@ Can several checkout complaints be traced to the same incident? HelpDesk groups 
 
 ## Try the hosted application
 
-Use the role name as both username and password. Use fictional data. Each login has an isolated workspace.
+Select a demo role and sign in. Use fictional data. Sign out and choose another role in the same browser to keep working on the same tickets. A separate browser gets a separate workspace.
 
 | Account | Walkthrough |
 | --- | --- |
-| agent | Open Investigations, compare the proposed checkout group with the separate refund, then revisit to see Redis cache status. |
-| customer | Use AI Copilot with “My account was charged twice for one payment”. Create a ticket and inspect its SLA deadline. |
-| admin | Assign a ticket, change its status and check its history. |
+| agent | Open Investigations, compare the proposed checkout group with the separate refund, then save a review. |
+| customer | Try Improve with AI on a ticket description. Submit it and find the latest ticket in the SLA queue. |
+| admin | Review an incident, open a linked report and assign the ticket. |
 
 Spring Security enforces role permissions on the server. These shared demo accounts do not grant access to anyone else's tickets. The UI is Angular, the API uses Java 17 and Spring Boot, and the Docker build verifies the pinned Potion model checksums.
+
+## Customer checkout
+
+Payments offers one optional device diagnosis per active ticket. The server checks ticket ownership and catalog price, then locks the ticket during confirmation. Repeated confirmations return the existing receipt. Choose Test decline to try a failure, then retry with simulated UPI or Visa. No provider is called. Receipts expire with the demo workspace.
 
 ## Deployment modes
 

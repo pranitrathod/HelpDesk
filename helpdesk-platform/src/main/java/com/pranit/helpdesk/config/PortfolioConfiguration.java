@@ -29,6 +29,7 @@ public class PortfolioConfiguration {
   SecurityFilterChain portfolioSecurity(HttpSecurity http) throws Exception {
     return http.authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.GET, "/*.js", "/*.css", "/favicon.ico", "/actuator/health").permitAll()
+        .requestMatchers("/api/demo/payments", "/api/demo/payments/**", "/api/demo/draft").hasRole("CUSTOMER")
         .requestMatchers("/api/demo/intelligence", "/api/demo/intelligence/**").hasAnyRole("AGENT", "ADMIN")
         .requestMatchers("/api/demo/investigations", "/api/demo/investigations/**").hasAnyRole("AGENT", "ADMIN")
         .requestMatchers(HttpMethod.PATCH, "/api/demo/tickets/*/assign").hasRole("ADMIN")
@@ -64,7 +65,7 @@ public class PortfolioConfiguration {
         articles.save(new KnowledgeArticle("payment-callbacks", "Investigate delayed checkout confirmations", "Reconcile successful debits with order confirmations.", "Compare provider confirmations with received payment callbacks during the reported interval. Trace one affected order before retrying any payment.", true));
       }
       if (!articles.existsBySlugIgnoreCase("warranty")) {
-        articles.save(new KnowledgeArticle("warranty", "How to request warranty support", "Find the steps to raise a warranty claim.", "Keep your order reference and describe the product issue. Create a support ticket with the relevant priority.", true));
+        articles.save(new KnowledgeArticle("warranty", "How to request warranty support", "Find the steps to raise a warranty claim.", "Keep your order reference and describe the product issue. Include when the issue started and what you have tried.", true));
       }
       if (!articles.existsBySlugIgnoreCase("returns")) {
         articles.save(new KnowledgeArticle("returns", "Track a replacement request", "Understand your ticket status.", "Open your ticket to see its current status, SLA deadline and support conversation.", true));

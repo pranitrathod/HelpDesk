@@ -31,3 +31,14 @@ create table if not exists incident_vectors (
   embedding json not null,
   foreign key (ticket_id) references tickets(id)
 );
+
+-- The public demo offers one device assessment per ticket.
+create table if not exists diagnosis_payments (
+  ticket_id bigint primary key,
+  customer_id bigint not null,
+  reference_id varchar(36) not null unique,
+  amount decimal(12,2) not null,
+  method varchar(16) not null,
+  paid_at timestamp(3) not null,
+  constraint positive_amount check (amount > 0)
+);

@@ -5,6 +5,11 @@ import com.pranit.helpdesk.dto.*;
 import com.pranit.helpdesk.repository.UserRepository;
 import com.pranit.helpdesk.service.*;
 import com.pranit.helpdesk.portfolio.TicketJournal;
+import com.pranit.helpdesk.portfolio.DiagnosisPayments;
+import com.pranit.helpdesk.portfolio.TicketAssistant;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import com.pranit.helpdesk.portfolio.InvestigationService;
 import com.pranit.helpdesk.repository.TicketRepository;
 import jakarta.servlet.http.HttpSession;
@@ -19,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/demo")
 @Profile("portfolio")
+@RequiredArgsConstructor
 public class PortfolioController {
   private final TicketService tickets;
   private final UserRepository users;
@@ -30,17 +36,27 @@ public class PortfolioController {
   private final com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator;
   private final TicketRepository ticketRows;
 
-  public PortfolioController(TicketService tickets, UserRepository users, ServiceCatalogService catalog, KnowledgeBaseService articles,
-      TicketJournal journal, TicketRepository ticketRows, com.pranit.helpdesk.portfolio.RetrySafeTicketCreator creator, InvestigationService investigations) {
-    this.investigations = investigations;
-    this.journal = journal;
-    this.creator = creator;
-    this.ticketRows = ticketRows;
-    this.tickets = tickets;
-    this.users = users;
-    this.catalog = catalog;
-    this.articles = articles;
+  private final DiagnosisPayments payments;
+  private final TicketAssistant assistant;
+
+  @GetMapping("/payments")
+  public List<DiagnosisPayments.Receipt> receipts(HttpSession session) {
+    return payments.history(viewer(session).customer());
   }
+
+  @PostMapping("/payments")
+  public DiagnosisPayments.Receipt pay(HttpSession session, @Valid @RequestBody DiagnosisPayments.Checkout checkout) {
+    return payments.pay(viewer(session).customer(), checkout);
+  }
+
+  record DraftRequest(@NotBlank @Size(max = 4000) String description) {}
+
+  @PostMapping("/draft")
+  public TicketAssistant.Draft draft(@Valid @RequestBody DraftRequest request) {
+    return assistant.improve(request.description());
+  }
+
+  record Report(@NotBlank @Size(max = 200) String title, @NotBlank @Size(max = 4000) String description) {}
 
   record Viewer(Long customer, Long agent, Long admin) {
     Long actor(java.security.Principal principal) {
@@ -157,9 +173,13 @@ public class PortfolioController {
   @PostMapping("/tickets")
   @ResponseStatus(HttpStatus.CREATED)
 
-  public TicketResponse create(HttpSession session, @Valid @RequestBody CreateTicketRequest request,
+  public TicketResponse create(HttpSession session, @Valid @RequestBody Report report,
       @RequestHeader(value = "Idempotency-Key", required = false) String key) {
     var viewer = viewer(session);
+    var request = new CreateTicketRequest();
+    request.setTitle(report.title());
+    request.setDescription(report.description());
+    request.setPriority(assistant.priority(report.title(), report.description()));
     return creator.create(viewer.customer(), key, request);
   }
 

@@ -20,6 +20,6 @@ public class PortfolioLogin {
   public String login(CsrfToken csrf, @RequestParam(required = false) String error) {
     return page.replace("CSRF_VALUE", org.springframework.web.util.HtmlUtils.htmlEscape(csrf.getToken()))
         .replace("LOGIN_ERROR", error == null ? "" :
-            "<p role=\"alert\">Check your username and password, or choose a demo role below.</p>");
+            "<p role=\"alert\">Sign-in failed. Select a role and try again.</p>");
   }
 }

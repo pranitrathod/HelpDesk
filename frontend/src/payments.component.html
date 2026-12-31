@@ -1,0 +1,90 @@
+<p class="muted">Simulated checkout · Only test methods are used. No money will move.</p>
+<p *ngIf="step === 'loading'" role="status">Loading payment history…</p>
+<p *ngIf="step === 'error'" role="alert">
+  Could not load receipts. <button (click)="load()">Retry</button>
+</p>
+<div class="checkout" *ngIf="step === 'choose' || step === 'confirm'">
+  <section class="panel">
+    <p *ngIf="error" role="alert" class="error">{{ error }}</p>
+    <ng-container *ngIf="step === 'choose'">
+      <h2>Book a device diagnosis</h2>
+      <p>Choose the ticket for the device you want assessed. Standard support stays free.</p>
+      <p *ngIf="!eligible.length">No unpaid active tickets. Create a ticket for a new issue.</p>
+      <ng-container *ngIf="eligible.length">
+        <label for="ticket">Support ticket</label>
+        <select id="ticket" [(ngModel)]="ticket" (ngModelChange)="error = ''">
+          <option [ngValue]="undefined" disabled>Choose a ticket</option>
+          <option *ngFor="let t of eligible" [ngValue]="t">#{{ t.id }} · {{ t.title }}</option>
+        </select>
+        <fieldset>
+          <legend>Payment method</legend>
+          <label *ngFor="let m of methods" [class.chosen]="method === m.code">
+            <input
+              type="radio"
+              name="method"
+              [(ngModel)]="method"
+              (ngModelChange)="error = ''"
+              [value]="m.code"
+            />
+            <span
+              >{{ m.label }}<small>{{ m.detail }}</small></span
+            >
+          </label>
+        </fieldset>
+      </ng-container>
+    </ng-container>
+    <ng-container *ngIf="step === 'confirm'">
+      <h2>Confirm your payment</h2>
+      <p>Ticket #{{ ticket?.id }} · {{ ticket?.title }}</p>
+      <p>
+        {{
+          method === 'UPI'
+            ? 'Approve the simulated UPI request for customer@test.'
+            : 'Confirm the simulated charge on your test card ending in ' +
+              (method === 'CARD' ? '4242.' : '0002.')
+        }}
+      </p>
+      <button (click)="step = 'choose'" [disabled]="processing">Edit details</button>
+    </ng-container>
+  </section>
+  <section class="panel summary" *ngIf="service as item; else unavailable">
+    <h2>Order summary</h2>
+    <p>{{ item.name }}</p>
+    <small>One technical assessment. Repairs and parts are excluded.</small>
+    <strong>Total {{ item.basePrice | currency: 'INR' }}</strong>
+    <button
+      class="primary"
+      *ngIf="step === 'choose'"
+      [disabled]="!ticket"
+      (click)="step = 'confirm'; error = ''"
+    >
+      Review payment
+    </button>
+    <button class="primary" *ngIf="step === 'confirm'" [disabled]="processing" (click)="confirm()">
+      {{ processing ? 'Processing…' : 'Pay ' + (item.basePrice | currency: 'INR') }}
+    </button>
+  </section>
+  <ng-template #unavailable><p>Device diagnosis is currently unavailable.</p></ng-template>
+</div>
+<section class="panel receipt" *ngIf="step === 'receipt' && receipt as r" role="status">
+  <small>HELPDESK · SIMULATED RECEIPT</small>
+  <h2>Payment successful</h2>
+  <strong>{{ r.amount | currency: 'INR' }}</strong>
+  <p>Device diagnosis · Ticket #{{ r.ticketId }}</p>
+  <p>{{ r.method === 'UPI' ? 'UPI' : 'Visa •••• 4242' }} · {{ r.paidAt | date: 'medium' }}</p>
+  <small>Transaction reference</small>
+  <p>{{ r.reference }}</p>
+  <button class="primary" (click)="print()">Print receipt</button>
+  <button (click)="reset()">Back to payments</button>
+</section>
+<section class="panel history-list" *ngIf="step === 'choose'">
+  <h2>Payment history</h2>
+  <p *ngIf="!receipts.length">Your receipts will appear here.</p>
+  <div *ngFor="let r of receipts">
+    <span
+      >Device diagnosis · #{{ r.ticketId }}<small>{{ r.paidAt | date: 'medium' }}</small></span
+    >
+    <b>{{ r.amount | currency: 'INR' }}</b>
+    <button (click)="showReceipt(r)">View receipt</button>
+  </div>
+</section>

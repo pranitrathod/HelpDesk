@@ -1,14 +1,25 @@
+import { PaymentsComponent } from './payments.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Incident, InvestigationBoard, Article, Bootstrap, Catalog, Comment, HistoryEntry, Priority, Status, Ticket } from './models';
+import {
+  Incident,
+  InvestigationBoard,
+  Article,
+  Bootstrap,
+  Catalog,
+  Comment,
+  HistoryEntry,
+  Status,
+  Ticket,
+} from './models';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PaymentsComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {
@@ -29,8 +40,10 @@ export class AppComponent implements OnInit {
 
   get matchingArticles(): Article[] {
     const query = this.articleQuery.trim().toLowerCase();
-    return this.articles.filter(article =>
-      [article.title, article.summary, article.content].some(value => value.toLowerCase().includes(query))
+    return this.articles.filter((article) =>
+      [article.title, article.summary, article.content].some((value) =>
+        value.toLowerCase().includes(query),
+      ),
     );
   }
   selected: Ticket | null = null;
@@ -46,19 +59,11 @@ export class AppComponent implements OnInit {
 
   title = '';
   description = '';
-  priority: Priority = 'MEDIUM';
   message = '';
   replyTo: number | null = null;
   nextStatus: Status = 'IN_PROGRESS';
 
-  readonly priorities: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
-  readonly statuses: Status[] = [
-    'OPEN',
-    'IN_PROGRESS',
-    'WAITING_FOR_USER',
-    'RESOLVED',
-    'CLOSED',
-  ];
+  readonly statuses: Status[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_USER', 'RESOLVED', 'CLOSED'];
   readonly icons: Record<string, string> = {
     Overview: 'M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z',
     Investigations: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
@@ -66,8 +71,7 @@ export class AppComponent implements OnInit {
     'New ticket': 'M4 4h16v16H4z M8 12h8m-4-4v8',
     'Service catalog': 'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
     Payments: 'M3 5h18v14H3z M3 10h18 M6 15h4',
-    'Knowledge base': 'M12 5v15 M12 6Q8 3 3 5v13q5-2 9 2 4-4 9-2V5q-5-2-9 1z',
-    Architecture: 'M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z',
+    FAQ: 'M12 5v15 M12 6Q8 3 3 5v13q5-2 9 2 4-4 9-2V5q-5-2-9 1z',
     Active: 'M2 13h5l3-8 4 14 3-8 2 2h3',
     Resolved: 'M21 12a9 9 0 1 1-4-7.5 M8 11l4 4 9-10',
     Deadline: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 6v6l4 3',
@@ -79,8 +83,7 @@ export class AppComponent implements OnInit {
     'New ticket',
     'Service catalog',
     'Payments',
-    'Knowledge base',
-    'Architecture',
+    'FAQ',
   ];
 
   private analysisRequest = 0;
@@ -92,9 +95,22 @@ export class AppComponent implements OnInit {
   aiBusy = false;
   role = '';
   get visibleNav(): string[] {
-    return this.nav.filter(item => (item !== 'New ticket' || this.role === 'customer') && (!['Investigations', 'Architecture'].includes(item) || this.isStaff));
+    return this.nav.filter((item) => {
+      if (item === 'Payments' || item === 'New ticket') return this.role === 'customer';
+      if (item === 'Investigations') return this.isStaff;
+      return true;
+    });
   }
-  paymentStatus = '';
+
+  get diagnosis() {
+    return this.catalog.find((item) => item.code === 'REPAIR' && item.basePrice > 0);
+  }
+
+  get recentActive(): Ticket[] {
+    return this.tickets
+      .filter((t) => this.isActive(t))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id);
+  }
 
   ngOnInit(): void {
     void this.load();
@@ -120,7 +136,7 @@ export class AppComponent implements OnInit {
   }
 
   statusCount(status: Status): number {
-    return this.tickets.filter(ticket => ticket.status === status).length;
+    return this.tickets.filter((ticket) => ticket.status === status).length;
   }
 
   statusShare(status: Status): number {
@@ -128,7 +144,7 @@ export class AppComponent implements OnInit {
   }
 
   get active(): number {
-    return this.tickets.filter(ticket => this.isActive(ticket)).length;
+    return this.tickets.filter((ticket) => this.isActive(ticket)).length;
   }
 
   get resolved(): number {
@@ -137,13 +153,13 @@ export class AppComponent implements OnInit {
 
   get overdue(): number {
     return this.tickets.filter(
-      ticket => this.isActive(ticket) && Date.parse(ticket.slaDueAt) < Date.now(),
+      (ticket) => this.isActive(ticket) && Date.parse(ticket.slaDueAt) < Date.now(),
     ).length;
   }
 
   get deadlineQueue(): Ticket[] {
     return this.tickets
-      .filter(ticket => this.isActive(ticket))
+      .filter((ticket) => this.isActive(ticket))
       .sort((a, b) => Date.parse(a.slaDueAt) - Date.parse(b.slaDueAt) || a.id - b.id);
   }
 
@@ -167,22 +183,27 @@ export class AppComponent implements OnInit {
   get visible(): Ticket[] {
     const search = this.query.toLowerCase().trim();
 
-    return this.tickets.filter(ticket => {
+    return this.tickets.filter((ticket) => {
       const matchesStatus = this.filter === 'ALL' || ticket.status === this.filter;
-      const matchesSearch = [ticket.title, ticket.description, String(ticket.id)]
-        .some(value => value.toLowerCase().includes(search));
+      const matchesSearch = [ticket.title, ticket.description, String(ticket.id)].some((value) =>
+        value.toLowerCase().includes(search),
+      );
 
       return matchesStatus && matchesSearch;
     });
   }
 
   label(value: string): string {
-    return value.replace(/_/g, ' ').toLowerCase().replace(/^./, char => char.toUpperCase());
+    return value
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/^./, (char) => char.toUpperCase());
   }
 
   navigate(page: string): void {
+    window.scrollTo(0, 0);
     this.page = page;
-    if (page === 'Investigations') void this.loadInvestigations();
+    this.clearDraft();
     ++this.commentRequest;
     this.commentsLoading = false;
     ++this.analysisRequest;
@@ -190,6 +211,7 @@ export class AppComponent implements OnInit {
     this.selected = null;
     this.notice = '';
     this.error = '';
+    if (page === 'Investigations') void this.loadInvestigations();
   }
 
   board: InvestigationBoard | null = null;
@@ -197,12 +219,17 @@ export class AppComponent implements OnInit {
   findings: Record<string, string> = {};
 
   async loadInvestigations(): Promise<void> {
-    if (this.investigating) return;
+    if (this.investigating || !this.isStaff) return;
     this.investigating = true;
+    this.notice = '';
     this.error = '';
     try {
-      this.board = await firstValueFrom(this.http.get<InvestigationBoard>('/api/demo/investigations'));
-      for (const incident of this.board.incidents) this.findings[incident.revision] ??= incident.finding;
+      this.board = await firstValueFrom(
+        this.http.get<InvestigationBoard>('/api/demo/investigations'),
+      );
+      for (const incident of this.board.incidents) {
+        this.findings[incident.revision] ??= incident.finding;
+      }
     } catch (error) {
       this.fail(error);
     } finally {
@@ -211,12 +238,24 @@ export class AppComponent implements OnInit {
   }
 
   async review(incident: Incident, decision: string): Promise<void> {
+    if (this.busy || this.investigating) return;
+    this.notice = '';
     this.busy = true;
     try {
-      await firstValueFrom(this.http.post('/api/demo/investigations/review',
-        { revision: incident.revision, decision, finding: this.findings[incident.revision] || '' },
-        { headers: this.headers() }));
+      await firstValueFrom(
+        this.http.post(
+          '/api/demo/investigations/review',
+          {
+            revision: incident.revision,
+            decision,
+            finding: this.findings[incident.revision] || '',
+          },
+          { headers: this.headers() },
+        ),
+      );
+      delete this.findings[incident.revision];
       await this.loadInvestigations();
+      if (!this.error && this.page === 'Investigations') this.notice = 'Review saved.';
     } catch (error) {
       this.fail(error);
     } finally {
@@ -231,11 +270,13 @@ export class AppComponent implements OnInit {
     this.aiFailed = false;
     this.aiBusy = true;
     try {
-      const result = await firstValueFrom(this.http.post<NonNullable<AppComponent['aiResult']>>(
-        '/api/demo/intelligence',
-        { text: ticket.title + '\n' + ticket.description },
-        { headers: this.headers() },
-      ));
+      const result = await firstValueFrom(
+        this.http.post<NonNullable<AppComponent['aiResult']>>(
+          '/api/demo/intelligence',
+          { text: ticket.title + '\n' + ticket.description },
+          { headers: this.headers() },
+        ),
+      );
       if (request === this.analysisRequest) this.aiResult = result;
     } catch {
       if (request === this.analysisRequest) this.aiFailed = true;
@@ -244,8 +285,44 @@ export class AppComponent implements OnInit {
     }
   }
 
-  simulatePayment(): void {
-    this.paymentStatus = 'Sandbox transaction approved — no money charged.';
+  draft?: { category: string; question: string; suggestion: string; modelAvailable: boolean };
+  drafting = false;
+  private draftVersion = 0;
+  original?: string;
+
+  clearDraft(): void {
+    this.draftVersion++;
+    this.draft = undefined;
+    this.original = undefined;
+    this.drafting = false;
+  }
+
+  async suggest(): Promise<void> {
+    const version = ++this.draftVersion;
+    this.drafting = true;
+    this.error = '';
+    try {
+      const draft = await firstValueFrom(
+        this.http.post<NonNullable<AppComponent['draft']>>(
+          '/api/demo/draft',
+          { description: this.description },
+          { headers: this.headers() },
+        ),
+      );
+      if (version === this.draftVersion) this.draft = draft;
+    } catch {
+      if (version === this.draftVersion)
+        this.error = 'Suggestions unavailable. You can still submit your description.';
+    } finally {
+      if (version === this.draftVersion) this.drafting = false;
+    }
+  }
+
+  applyDraft(): void {
+    if (!this.draft || this.draft.suggestion.length > 4000) return;
+    this.original = this.description;
+    this.description = this.draft.suggestion;
+    this.draft = undefined;
   }
 
   async create(): Promise<void> {
@@ -257,7 +334,6 @@ export class AppComponent implements OnInit {
     const request = {
       title: this.title.trim(),
       description: this.description.trim(),
-      priority: this.priority,
     };
 
     const payload = JSON.stringify(request);
@@ -266,13 +342,15 @@ export class AppComponent implements OnInit {
     }
     try {
       const ticket = await firstValueFrom(
-        this.http.post<Ticket>('/api/demo/tickets', request, { headers: { ...this.headers(), 'Idempotency-Key': this.pendingCreation.key } }),
+        this.http.post<Ticket>('/api/demo/tickets', request, {
+          headers: { ...this.headers(), 'Idempotency-Key': this.pendingCreation.key },
+        }),
       );
 
+      this.clearDraft();
       this.pendingCreation = null;
       this.title = '';
       this.description = '';
-      this.priority = 'MEDIUM';
       this.query = '';
       this.filter = 'ALL';
       this.page = 'Tickets';
@@ -293,6 +371,7 @@ export class AppComponent implements OnInit {
   async select(ticket: Ticket): Promise<void> {
     const request = ++this.commentRequest;
     this.commentsLoading = true;
+    window.scrollTo(0, 0);
     this.selected = ticket;
     this.notice = '';
     if (this.isStaff) void this.analyze(ticket);
@@ -335,7 +414,7 @@ export class AppComponent implements OnInit {
       );
 
       const stillSelected = this.selected?.id === id;
-      this.tickets = this.tickets.map(item => item.id === id ? ticket : item);
+      this.tickets = this.tickets.map((item) => (item.id === id ? ticket : item));
       if (stillSelected) {
         this.selected = ticket;
         this.notice = 'Ticket updated.';
@@ -386,16 +465,17 @@ export class AppComponent implements OnInit {
   }
 
   private fail(error: unknown): void {
-    this.error = error instanceof HttpErrorResponse
-      ? error.error?.message || 'Request failed (' + error.status + '). Please retry.'
-      : 'Unexpected error. Please retry.';
+    this.error =
+      error instanceof HttpErrorResponse
+        ? error.error?.message || 'Request failed (' + error.status + '). Please retry.'
+        : 'Unexpected error. Please retry.';
   }
 
   private replace(ticket: Ticket): void {
-    const exists = this.tickets.some(item => item.id === ticket.id);
+    const exists = this.tickets.some((item) => item.id === ticket.id);
 
     this.tickets = exists
-      ? this.tickets.map(item => item.id === ticket.id ? ticket : item)
+      ? this.tickets.map((item) => (item.id === ticket.id ? ticket : item))
       : [ticket, ...this.tickets];
 
     this.selected = ticket;

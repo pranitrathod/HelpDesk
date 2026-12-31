@@ -1,59 +1,241 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in · HelpDesk</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#18203d;font:16px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:1fr 1fr;min-height:100svh}
-aside,main{display:grid;place-items:center;padding:clamp(24px,5vw,90px)}
-aside{position:relative;overflow:hidden;background:radial-gradient(ellipse at 90% 95%,#5449ab,transparent 70%),linear-gradient(135deg,#111933,#242651);color:white}
-aside:before,aside:after{content:"";position:absolute;width:670px;height:670px;right:-320px;bottom:-270px;border:1px solid #ffffff26;border-radius:50%;box-shadow:0 0 0 58px #ffffff06,0 0 0 118px #ffffff05}
-aside:after{width:400px;height:400px;right:auto;bottom:auto;top:-250px;left:-220px}
-article{width:100%;max-width:455px;position:relative;z-index:1}
-.brand{display:flex;gap:12px;align-items:center;font-weight:750;font-size:24px;letter-spacing:-1px}
-.brand i{display:flex;align-items:center;justify-content:center;gap:3px;width:41px;height:41px;background:#c6bbff;border-radius:13px}
-b{background:#222348;display:block;width:4px;height:15px;transform:skew(-15deg);border-radius:4px}b:nth-child(2){height:24px}
-h2{font-size:clamp(40px,4.15vw,68px);letter-spacing:-.055em;line-height:1.08;margin:65px 0 35px}em{font-style:normal;color:#bfb4ff}
-.steps{border-radius:20px;background:#ffffff0c;border:1px solid #ffffff29;padding:8px 23px;backdrop-filter:blur(12px)}
-.steps div{display:flex;align-items:center;gap:15px;padding:17px 0}.steps div+div{border-top:1px solid #ffffff1f}
-.steps span{width:34px;height:34px;border-radius:50%;background:#ffffff18;display:grid;place-items:center;color:#d7d1ff;font-weight:650}
-.steps div:last-child span{background:#a4efd9;color:#123a41}
-main article{max-width:415px}h1{margin:0;font-size:38px;letter-spacing:-1.6px}p{color:#5b6580;margin:4px 0 26px}
-label,legend{font-size:14px;font-weight:650;display:block;margin-bottom:7px}input,button{font:inherit;border-radius:11px;padding:13px;border:1px solid #cdd3e1;color:inherit;background:white}
-input{width:100%;margin-bottom:18px}button{cursor:pointer;font-weight:600}button:hover{background:#f0edff}button:focus-visible,input:focus-visible{outline:3px solid #a499fb;outline-offset:2px}
-.field{position:relative}.field input{padding-right:78px}.field button{position:absolute;right:5px;top:5px;font-size:14px;border:none;padding:10px;color:#5041ba}
-.submit{display:block;width:100%;background:#5144cb;color:white;border:0;box-shadow:0 7px 15px #5144cb26}.submit:hover{background:#4032b2}
-fieldset{border:0;margin:30px 0 16px;padding:0;min-width:0}legend{padding:0;margin-bottom:10px}.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.roles button{font-size:14px;padding:12px 2px}.roles button[aria-pressed=true]{background:#eeeaff;border-color:#6354cd;color:#4636af}
-small{display:block;font-size:13px;color:#606984;line-height:1.6}[role=alert]{color:#a22239;background:#ffeff0;border-radius:10px;padding:10px}
-@media(max-width:780px){body{display:block}aside{padding:18px 25px}aside h2,.steps{display:none}aside article{max-width:415px}main{padding:34px 22px}h1{font-size:32px}}
-</style></head>
-<body><aside><article>
-<div class="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>HelpDesk</div>
-<h2>One ticket.<br><em>Every update.</em></h2>
-<div class="steps"><div><span>1</span>Customer reports an issue</div><div><span>2</span>Admin assigns the ticket</div><div><span>✓</span>Agent resolves the issue</div></div>
-</article></aside>
-<main><article><h1>Sign in</h1><p>Access your HelpDesk workspace.</p>
-LOGIN_ERROR
-<form action="/login" method="post">
-<input type="hidden" name="_csrf" value="CSRF_VALUE">
-<label for="username">Username</label><input id="username" name="username" autocomplete="username" required>
-<label for="password">Password</label><div class="field"><input type="password" id="password" name="password" autocomplete="current-password" required><button type="button" id="show" aria-controls="password">Show</button></div>
-<button class="submit" type="submit">Sign in</button>
-<fieldset><legend>Fill in a demo account</legend><div class="roles">
-<button type="button" value="customer">Customer</button><button type="button" value="admin">Admin</button><button type="button" value="agent">Agent</button>
-</div></fieldset>
-<small>Use fictional data. Switch roles in this browser to follow the same ticket. Demo data resets when the server restarts.</small>
-</form></article></main>
-<script>
-const userField=document.querySelector('#username'), passField=document.querySelector('#password');
-const toggle=document.querySelector('#show'), roles=document.querySelectorAll('.roles button');
-function selectRole(choice){roles.forEach(button=>button.setAttribute('aria-pressed',String(button===choice)))}
-roles.forEach(button=>button.onclick=()=>{
-  userField.value=passField.value=button.value;
-  selectRole(button);
-  document.querySelector('.submit').focus();
-});
-[userField,passField].forEach(field=>field.oninput=()=>selectRole(null));
-toggle.onclick=()=>{
-  passField.type=passField.type==='password'?'text':'password';
-  toggle.textContent=passField.type==='password'?'Show':'Hide';
-};
-</script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign in · HelpDesk</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+        background:
+          radial-gradient(ellipse at 12% 8%, #e7e3ff, transparent 56%), #f5f6fb;
+        color: #1c203c;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(100%, 484px);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-weight: 750;
+        font-size: 25px;
+        letter-spacing: -1px;
+        margin-bottom: 24px;
+      }
+      .brand span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #5142be;
+      }
+      i {
+        background: white;
+        width: 4px;
+        height: 14px;
+        border-radius: 3px;
+        transform: skew(-14deg);
+      }
+      i:nth-child(2) {
+        height: 23px;
+      }
+      form {
+        padding: clamp(20px, 5vw, 36px);
+        background: white;
+        border: 1px solid #e4e5f1;
+        border-radius: 24px;
+        box-shadow: 0 20px 60px #29205112;
+      }
+      h1 {
+        font-size: 29px;
+        letter-spacing: -1px;
+        margin: 0;
+      }
+      p {
+        color: #616881;
+        margin: 5px 0 24px;
+        font-size: 15px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: white;
+        cursor: pointer;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        text-align: left;
+        padding: 16px;
+        border: 1px solid #dfe2ee;
+        border-radius: 14px;
+        margin: 10px 0;
+      }
+      button:hover {
+        border-color: #8679db;
+      }
+      button:focus-visible {
+        outline: 3px solid #8176dd;
+        outline-offset: 3px;
+      }
+      button[aria-pressed="true"] {
+        background: #f5f3ff;
+        border-color: #6354ce;
+        box-shadow: inset 0 0 0 1px #6354ce;
+      }
+      button:before {
+        content: "";
+        order: 1;
+        margin-left: auto;
+        border: 1px solid #bcc2d1;
+        border-radius: 50%;
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      button[aria-pressed="true"]:before {
+        background: #5946ce;
+        box-shadow: inset 0 0 0 4px #fff;
+        border-color: #5946ce;
+      }
+      svg {
+        width: 40px;
+        height: 40px;
+        padding: 9px;
+        flex: none;
+        background: #ebe8ff;
+        color: #5240bd;
+        border-radius: 12px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      small {
+        display: block;
+        color: #60687e;
+        font-size: 13px;
+      }
+      .submit {
+        justify-content: center;
+        background: #5142be;
+        color: white;
+        font-weight: 650;
+        margin: 24px 0 0;
+        padding: 14px;
+      }
+      .submit:before {
+        display: none;
+      }
+      .submit:hover {
+        background: #42329f;
+      }
+      footer {
+        text-align: center;
+        color: #60687e;
+        font-size: 13px;
+        padding: 18px 10px 0;
+      }
+      [role="alert"] {
+        color: #a22239;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span aria-hidden="true"><i></i><i></i><i></i></span>HelpDesk
+      </div>
+      <form action="/login" method="post">
+        <h1>Welcome back</h1>
+        <p>Choose a role to enter the demo workspace.</p>
+        LOGIN_ERROR
+        <input type="hidden" name="_csrf" value="CSRF_VALUE" />
+        <input type="hidden" name="username" value="customer" />
+        <input type="hidden" name="password" value="customer" />
+        <div role="group" aria-label="Workspace role">
+          <button
+            type="button"
+            aria-label="Customer"
+            value="customer"
+            aria-pressed="true"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="7" r="4" />
+              <path d="M4 21v-2a8 6 0 0 1 16 0v2" />
+            </svg>
+            <span
+              ><strong>Customer</strong
+              ><small>Get help and track your tickets</small></span
+            >
+          </button>
+          <button
+            type="button"
+            aria-label="Agent"
+            value="agent"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 15v-4a9 9 0 0 1 18 0v5q0 5-8 5M3 11h4v7H4l-1-1zM21 11h-4v7h3"
+              />
+            </svg>
+            <span
+              ><strong>Support agent</strong
+              ><small>Reply to customers and resolve issues</small></span
+            >
+          </button>
+          <button
+            type="button"
+            aria-label="Admin"
+            value="admin"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6" />
+            </svg>
+            <span
+              ><strong>Admin</strong
+              ><small>Assign tickets and review incidents</small></span
+            >
+          </button>
+        </div>
+        <button type="submit" class="submit">
+          Sign in <span aria-hidden="true">→</span>
+        </button>
+      </form>
+      <footer>
+        Use fictional details. Sign out to switch roles in this browser.<br />Demo
+        data resets when the server restarts.
+      </footer>
+    </main>
+    <script>
+      const form = document.querySelector("form");
+      const roles = form.querySelectorAll("button[type=button]");
+      for (const role of roles) {
+        role.addEventListener("click", () => {
+          for (const option of roles)
+            option.setAttribute("aria-pressed", String(option === role));
+          form.elements.username.value = role.value;
+          form.elements.password.value = role.value;
+        });
+      }
+    </script>
+  </body>
+</html>

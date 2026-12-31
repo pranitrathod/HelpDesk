@@ -13,17 +13,6 @@
         {{n}}
       </button>
     </nav>
-    <div class="sidefoot" *ngIf="isStaff">
-      <strong>
-        Portfolio project
-      </strong>
-      <span>
-        Java · Spring Boot · Angular
-      </span>
-      <a href="https://github.com/pranitrathod/HelpDesk" target="_blank" rel="noopener">
-        View source ↗
-      </a>
-    </div>
   </aside>
   <main>
     <header>
@@ -163,10 +152,10 @@
             <h2>
               SLA queue
             </h2>
-            <small>Active tickets by earliest deadline</small>
-            <div *ngFor="let t of deadlineQueue" class="activity">
+            <small>Newest active tickets first</small>
+            <div *ngFor="let t of recentActive; first as newest" class="activity" [class.newest]="newest">
               <div>
-                <small>#{{t.id}} · Due {{t.slaDueAt | date:'MMM d, HH:mm'}}</small>
+                <small><b *ngIf="newest">Latest · </b>#{{t.id}} · Due {{t.slaDueAt | date:'MMM d, HH:mm'}}</small>
                 <button class="link" (click)="select(t)">{{t.title}}</button>
               </div>
               <span class="pill" [attr.data-priority]="t.priority">{{label(t.priority)}}</span>
@@ -342,7 +331,7 @@
           Report a product issue
         </h2>
         <p>
-          Create a fictional complaint to explore the ticket lifecycle.
+          Tell us what went wrong. Leave out passwords, PINs and bank details.
         </p>
         <form (ngSubmit)="create()">
           <label>
@@ -351,20 +340,22 @@
           </label>
           <label>
             Description
-            <textarea name="description" [(ngModel)]="description" required maxlength="4000" rows="5">
+            <textarea name="description" [(ngModel)]="description" (ngModelChange)="clearDraft()" placeholder="What happened, when did it start and what have you tried?" required maxlength="4000" rows="5">
             </textarea>
           </label>
-          <label>
-            Priority
-            <select name="priority" [(ngModel)]="priority">
-              <option *ngFor="let p of priorities" [value]="p">
-                {{label(p)}}
-              </option>
-            </select>
-          </label>
-          <p class="muted">
-            SLA: Critical 4h · High 8h · Medium 24h · Low 72h
-          </p>
+          <button type="button" class="assist" (click)="suggest()" [disabled]="busy || drafting || !description.trim()">
+            {{drafting ? 'Checking description…' : '✦ Improve with AI'}}
+          </button>
+          <button type="button" *ngIf="original" (click)="description=original; clearDraft()">Undo suggestion</button>
+          <div *ngIf="draft as d" class="preview" aria-live="polite">
+            <b>{{d.modelAvailable ? 'AI suggestion' : 'Writing tip'}} · {{d.category}}</b>
+            <p>{{d.suggestion}}</p>
+            <p>{{d.question}}</p>
+            <button type="button" *ngIf="d.suggestion.length<=4000; else tooLong" (click)="applyDraft()">Use suggestion</button>
+            <ng-template #tooLong>Shorten your description to fit the suggestion.</ng-template>
+            <button type="button" (click)="clearDraft()">Dismiss</button>
+          </div>
+          <p class="muted">We assign priority automatically. You’ll see your deadline after submission.</p>
           <button class="primary" [disabled]="busy || !title.trim() || !description.trim()">
             Submit ticket
           </button>
@@ -385,16 +376,17 @@
             {{c.basePrice | currency:'INR':'symbol':'1.0-0'}}
           </strong>
           <small>
-            Illustrative price
+            {{c.basePrice ? "Optional service" : "Included"}}
           </small>
           <p>
-            <button *ngIf="role === 'customer'" (click)="navigate('New ticket');title=c.name">
+            <button *ngIf="role==='customer' && c.code==='REPAIR'" (click)="navigate('Payments')">Book diagnosis</button>
+            <button *ngIf="role==='customer' && !c.basePrice" (click)="navigate('New ticket');title=c.name">
               Request support
             </button>
           </p>
         </article>
       </section>
-      <section *ngIf="page==='Knowledge base'" class="panel library">
+      <section *ngIf="page==='FAQ'" class="panel library">
         <input type="search" aria-label="Search articles" placeholder="Search articles…" [(ngModel)]="articleQuery">
         <details *ngFor="let article of matchingArticles">
           <summary>{{article.title}}</summary>
@@ -403,10 +395,10 @@
         </details>
         <p *ngIf="!matchingArticles.length">No articles found. Try a different search.</p>
       </section>
-      <section *ngIf="page==='Investigations'">
+      <section *ngIf="page==='Investigations' && isStaff">
         <div class="panel">
           <h2>Incident investigations</h2>
-          <p>Review related checkout reports, check the evidence, and record your decision.</p>
+          <p>Checkout reports within 30 minutes of each other are grouped for review. Open a ticket to check its history or assign an agent.</p>
           <button class="primary" (click)="loadInvestigations()" [disabled]="investigating || busy">{{investigating ? 'Retrieving evidence…' : 'Refresh evidence'}}</button>
         </div>
         <ng-container *ngIf="board as b">
@@ -414,82 +406,21 @@
             <small>{{i.decision}} · {{i.reports.length}} related reports</small>
             <h2>{{i.runbook.title}}</h2>
             <p>{{i.brief.hypothesis}}</p>
-            <ul><li *ngFor="let t of i.reports"><strong>#{{t.id}} {{t.title}}</strong> — {{t.description}}</li></ul>
+            <ul><li *ngFor="let t of i.reports"><button class="link" (click)="select(t)">#{{t.id}} {{t.title}}</button> — {{t.description}}</li></ul>
             <h3>Next check</h3><p>{{i.brief.nextCheck}}</p>
-            <small>{{i.brief.sources.join(' · ')}} · {{i.brief.mode}} · Redis {{i.cache}}</small>
+            <small>{{i.brief.sources.join(' · ')}} · {{i.brief.mode}}</small>
             <label [attr.for]="'finding-'+i.revision">Investigation notes</label>
-            <textarea [id]="'finding-'+i.revision" rows="2" maxlength="1000" [(ngModel)]="findings[i.revision]"></textarea>
+            <textarea [id]="'finding-'+i.revision" rows="2" maxlength="1000" [disabled]="busy || investigating" [(ngModel)]="findings[i.revision]"></textarea>
             <div><button class="primary" [disabled]="busy || investigating" (click)="review(i,'ACCEPTED')">Accept grouping</button>
-            <button [disabled]="busy || investigating" (click)="review(i,'REJECTED')">Reject grouping</button></div>
+            <button [disabled]="busy || investigating" (click)="review(i,'REJECTED')">Reject grouping</button>
+            <button *ngIf="i.decision!=='PROPOSED'" [disabled]="busy || investigating || findings[i.revision]===i.finding" (click)="review(i,i.decision)">Save notes</button></div>
           </article>
           <p class="panel" *ngIf="!b.incidents.length">No related checkout reports in the current time window.</p>
-          <div class="panel"><h3>Separate reports</h3><p *ngFor="let t of b.separate">#{{t.id}} · {{t.title}}</p></div>
+          <div class="panel"><h3>Individual tickets</h3><p *ngFor="let t of b.separate"><button class="link" (click)="select(t)">#{{t.id}} · {{t.title}}</button></p></div>
         </ng-container>
       </section>
-      <section *ngIf="page==='Payments'" class="panel">
-        <h2>
-          Billing sandbox
-        </h2>
-        <p>
-          Explore a simulated checkout. No payment provider is connected and no real money is collected.
-        </p>
-        <div class="panel">
-          <small>
-            DEMO SUPPORT PLAN
-          </small>
-          <h2>
-            Priority support · ₹499
-          </h2>
-          <button class="primary" (click)="simulatePayment()">
-            Simulate checkout
-          </button>
-          <p *ngIf="paymentStatus" class="notice">
-            {{paymentStatus}}
-          </p>
-        </div>
-      </section>
-
+      <app-payments *ngIf="page==='Payments' && role==='customer'" [service]="diagnosis" [tickets]="tickets" [csrf]="csrf"></app-payments>
     </ng-container>
-    <section *ngIf="page==='Architecture'" class="panel">
-      <h2>
-        Engineering behind the workspace
-      </h2>
-      <div class="flow">
-        <span>
-          Angular 20
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          Spring REST API
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          Service / JPA
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          H2 demo DB
-        </span>
-      </div>
-      <p>
-        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses browser workspace isolation and CSRF protection, and writes ticket history in the same database transaction as each change.
-      </p>
-      <h3>
-        Original backend capabilities
-      </h3>
-      <p>
-        MySQL, Kafka, centralized exception handling, service catalog, knowledge base, customer feedback, Razorpay and Juspay gateway abstractions. Payment and original API routes are blocked in the public demo.
-      </p>
-      <a href="https://github.com/pranitrathod/HelpDesk" target="_blank" rel="noopener">
-        Explore the repository ↗
-      </a>
-    </section>
     <footer>
       Developed by Pranit Rathod
     </footer>
