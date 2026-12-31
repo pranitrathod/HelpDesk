@@ -78,16 +78,35 @@ const assert = require("node:assert/strict");
     await button("Overview").click();
     await page.locator(".activity.newest").getByText(subject).waitFor();
     await button("Payments").click();
-    await page.locator("#ticket").selectOption({ index: 1 });
-    await page.getByRole("radio", { name: /Test decline/ }).click();
+    await page.getByText("Express delivery for replacement keyboard").waitFor();
+    await page.getByLabel("UPI ID").fill("decline@test");
     await button("Review payment").click();
     await page.getByRole("button", { name: /^Pay ₹/ }).click();
-    await page.getByText(/Card declined/).waitFor();
-    await page.getByRole("radio", { name: /UPI/ }).click();
+    await page.getByText(/Payment declined/).waitFor();
+    await page.getByRole("radio", { name: /Debit or credit card/ }).click();
+    await page.getByLabel("Name on test card").fill("Asha Rao");
+    await page.getByLabel("Test card number").fill("4242424242424242");
+    await page.getByLabel("Expiry").fill("12/39");
+    await page.getByLabel("Test CVV").fill("123");
     await capture("checkout");
     await button("Review payment").click();
     await page.getByRole("button", { name: /^Pay ₹/ }).click();
     await page.getByText("Payment successful").waitFor();
+    const download = page.waitForEvent("download");
+    await page.getByText("Download PDF").click();
+    const file = await download;
+    await file.saveAs("screens/receipt.pdf");
+    await button("Tickets").click();
+    await button("Replace a damaged keyboard").click();
+    const input = page.locator("input[type=file]");
+    await input.setInputFiles({
+      name: "oversize.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(4000000),
+    });
+    await page.getByText(/Select a non-empty PDF/).waitFor();
+    await input.setInputFiles("screens/receipt.pdf");
+    await page.getByText(/Receipt attached. Payment/).waitFor();
     await page.reload();
     await button("Payments").click();
     await button("View receipt").click();
@@ -117,15 +136,53 @@ const assert = require("node:assert/strict");
       "Reviewed confirmation logs",
     );
     await capture("investigation");
+    await page
+      .getByLabel("Shared resolution")
+      .fill("Your order confirmation has been restored.");
+    await button("Resolve 2 tickets").click();
+    await page.getByText(/2 tickets resolved/).waitFor();
+    for (const [login, report] of [
+      ["customer2", "UPI payment succeeded but order is missing"],
+      ["customer3", "No order confirmation after checkout"],
+    ]) {
+      await button("Sign out").click();
+      await page.locator("#people").selectOption(login);
+      await button("Sign in").click();
+      await button("Tickets").click();
+      await button(report).click();
+      await page
+        .getByText("Your order confirmation has been restored.")
+        .waitFor();
+      await page
+        .locator(".detail p")
+        .filter({ hasText: /Status:\s*Resolved/ })
+        .waitFor();
+      assert.equal(await page.getByText(subject).count(), 0);
+    }
+    await button("Sign out").click();
+    await signIn("Admin");
     await button("Tickets").click();
     await button(subject).click();
-    await button("Assign demo agent").click();
+    await page.locator(".billing summary").click();
+    await page.getByLabel("Reason").fill("Replacement shipping");
+    await page.getByLabel("Amount (INR)").fill("89");
+    await button("Send payment request").click();
+    await page
+      .locator(".notice")
+      .filter({ hasText: "Payment requested." })
+      .waitFor();
+    await page.getByLabel("Assign to").selectOption({ index: 2 });
+    await button("Assign agent").click();
     await page.getByText("Ticket updated.").waitFor();
     console.log("Admin assigned", ticketId);
-    await openTicket("Agent");
+    await button("Sign out").click();
+    await page.locator("#people").selectOption("agent3");
+    await button("Sign in").click();
+    await button("Tickets").click();
+    await button(subject).click();
     assert.equal(await button("Payments").count(), 0);
     await page
-      .getByText(/Demo support agent/)
+      .getByText(/Meera Joshi/)
       .first()
       .waitFor();
     await page.getByLabel("New status").selectOption("RESOLVED");
@@ -140,11 +197,11 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator(".triage").count(), 0);
     await page
       .locator(".history li")
-      .filter({ hasText: /Assigned\s*Admin/i })
+      .filter({ hasText: /Assigned\s*Priya/i })
       .waitFor();
     await page
       .locator(".history li")
-      .filter({ hasText: /Resolved\s*Support agent/i })
+      .filter({ hasText: /Resolved\s*Meera/i })
       .waitFor();
     await capture("resolved");
     await page.reload();
@@ -161,6 +218,20 @@ const assert = require("node:assert/strict");
     await other.locator("tbody tr").first().waitFor();
     assert.equal(await other.getByText(subject).count(), 0);
     console.log("Separate browser isolated");
+    await button("Sign out").click();
+    await button("New here? Sign up").click();
+    await page.locator("#name").fill("Test Member");
+    await page.locator("#username").fill("sampleuser");
+    await page.locator("#password").fill("sampletest123");
+    await button("Sign up").click();
+    await page.getByText(/Account created/).waitFor();
+    await page.locator("#username").fill("sampleuser");
+    await page.locator("#password").fill("sampletest123");
+    await button("Sign in").click();
+    await page.locator('.identity[data-role="customer"]').waitFor();
+    await button("Tickets").click();
+    assert.equal(await page.locator("tbody tr").count(), 0);
+    console.log("Registration passed");
   } catch (e) {
     await page.screenshot({ path: "screens/failure.png", fullPage: true });
     throw e;

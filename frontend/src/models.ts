@@ -39,6 +39,9 @@ export interface Article {
 }
 
 export interface Bootstrap {
+  name: string;
+  agents: { id: number; name: string }[];
+  charges: Charge[];
   role: string;
   csrfToken: string;
   tickets: Ticket[];
@@ -67,4 +70,14 @@ export interface InvestigationBoard {
   incidents: Incident[];
   separate: Ticket[];
   retrieval: string;
+}
+
+export interface Charge {
+  ticketId: number;
+  reason: string;
+  amount: number;
+  reference: string | null;
+  method: string | null;
+  paidAt: string | null;
+  hasProof: boolean;
 }

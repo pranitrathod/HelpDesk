@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class CopilotAccessTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
+  @Autowired TicketPayments payments;
 
   @Test
   void safetyEscalationTakesPriorityOverBillingAdvice() throws Exception {
@@ -52,7 +53,8 @@ class CopilotAccessTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.category").value("Product defect"))
         .andExpect(jsonPath("$.priority").value("HIGH"))
-        .andExpect(jsonPath("$.suggestion").value(org.hamcrest.Matchers.containsString("inspection")));
+        .andExpect(
+            jsonPath("$.suggestion").value(org.hamcrest.Matchers.containsString("inspection")));
   }
 
   private MockHttpServletRequestBuilder complaint(String text) throws Exception {
@@ -68,7 +70,8 @@ class CopilotAccessTest {
     for (String role : java.util.List.of("ADMIN", "AGENT")) {
       var staff = user(role.toLowerCase()).roles(role);
       mvc.perform(get("/api/demo/payments").with(staff)).andExpect(status().isForbidden());
-      mvc.perform(post("/api/demo/payments").with(staff).with(csrf())).andExpect(status().isForbidden());
+      mvc.perform(post("/api/demo/payments").with(staff).with(csrf()))
+          .andExpect(status().isForbidden());
     }
   }
 
@@ -78,30 +81,63 @@ class CopilotAccessTest {
     var session = new org.springframework.mock.web.MockHttpSession();
     var other = new org.springframework.mock.web.MockHttpSession();
     for (var workspace : java.util.List.of(session, other)) {
-      mvc.perform(get("/api/demo/bootstrap").with(customer).session(workspace)).andExpect(status().isOk());
+      mvc.perform(get("/api/demo/bootstrap").with(customer).session(workspace))
+          .andExpect(status().isOk());
     }
-    var created = mvc.perform(post("/api/demo/tickets").with(customer).session(session).with(csrf())
-        .contentType("application/json").content("""
-            {"title":"Monitor","description":"Screen stopped working","priority":"CRITICAL"}
-            """)).andExpect(status().isCreated()).andExpect(jsonPath("$.priority").value("MEDIUM"))
-        .andReturn().getResponse().getContentAsString();
+    var created =
+        mvc.perform(
+                post("/api/demo/tickets")
+                    .with(customer)
+                    .session(session)
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(
+                        """
+{"title":"Monitor","description":"Screen stopped working","priority":"CRITICAL"}
+"""))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.priority").value("MEDIUM"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     long ticket = json.readTree(created).get("id").asLong();
-    String checkout = """
+    var viewer = (WorkspaceService.Viewer) session.getAttribute("portfolioViewer");
+    payments.request(
+        viewer.self().id(),
+        ticket,
+        viewer.people().get("admin").id(),
+        new TicketPayments.Request("Replacement delivery", new java.math.BigDecimal("499")));
+    String checkout =
+        """
         {"ticketId":%d,"quotedPrice":499,"method":"UPI"}
-        """.formatted(ticket);
+        """
+            .formatted(ticket);
     mvc.perform(pay(other, checkout)).andExpect(status().isNotFound());
     mvc.perform(pay(session, checkout.replace(":499", ":1"))).andExpect(status().isConflict());
-    mvc.perform(pay(session, checkout.replace("UPI", "DECLINED_CARD"))).andExpect(status().isPaymentRequired());
-    mvc.perform(get("/api/demo/payments").session(session).with(customer)).andExpect(jsonPath("$").isEmpty());
-    var receipt = mvc.perform(pay(session, checkout)).andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString();
+    mvc.perform(pay(session, checkout.replace("UPI", "DECLINED_CARD")))
+        .andExpect(status().isPaymentRequired());
+    mvc.perform(get("/api/demo/payments").session(session).with(customer))
+        .andExpect(jsonPath("$").isEmpty());
+    var receipt =
+        mvc.perform(pay(session, checkout))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     mvc.perform(pay(session, checkout)).andExpect(content().json(receipt));
-    mvc.perform(get("/api/demo/payments").session(session).with(customer)).andExpect(jsonPath("$.length()").value(1));
-    mvc.perform(get("/api/demo/payments").session(other).with(customer)).andExpect(jsonPath("$").isEmpty());
+    mvc.perform(get("/api/demo/payments").session(session).with(customer))
+        .andExpect(jsonPath("$.length()").value(1));
+    mvc.perform(get("/api/demo/payments").session(other).with(customer))
+        .andExpect(jsonPath("$").isEmpty());
   }
 
-  private MockHttpServletRequestBuilder pay(org.springframework.mock.web.MockHttpSession session, String body) {
-    return post("/api/demo/payments").session(session).with(user("customer").roles("CUSTOMER"))
-        .with(csrf()).contentType("application/json").content(body);
+  private MockHttpServletRequestBuilder pay(
+      org.springframework.mock.web.MockHttpSession session, String body) {
+    return post("/api/demo/payments")
+        .session(session)
+        .with(user("customer").roles("CUSTOMER"))
+        .with(csrf())
+        .contentType("application/json")
+        .content(body);
   }
 }

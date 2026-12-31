@@ -1,19 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Catalog, Ticket } from './models';
-
-type Method = 'UPI' | 'CARD' | 'DECLINED_CARD';
-
-interface Receipt {
-  ticketId: number;
-  reference: string;
-  method: Method;
-  amount: number;
-  paidAt: string;
-}
+import { Charge, Ticket } from './models';
 
 @Component({
   selector: 'app-payments',
@@ -24,90 +14,111 @@ interface Receipt {
 })
 export class PaymentsComponent implements OnInit {
   @Input({ required: true }) tickets!: Ticket[];
-  @Input({ required: true }) service?: Catalog;
+  @Input({ required: true }) charges!: Charge[];
+  @Input() initialId?: number;
   @Input({ required: true }) csrf!: string;
+  @Output() paid = new EventEmitter<Charge>();
   private readonly http = inject(HttpClient);
-  private readonly endpoint = '/api/demo/payments';
-  readonly methods = [
-    { code: 'UPI', label: 'UPI', detail: 'customer@test' },
-    { code: 'CARD', label: 'Visa', detail: 'Test card •••• 4242' },
-    { code: 'DECLINED_CARD', label: 'Test decline', detail: 'Card •••• 0002' },
-  ];
-  receipts: Receipt[] = [];
-  receipt?: Receipt;
-  ticket?: Ticket;
-  method: Method = 'UPI';
-  step: 'loading' | 'error' | 'choose' | 'confirm' | 'receipt' = 'loading';
+  charge?: Charge;
+  receipt?: Charge;
+  method: 'UPI' | 'CARD' = 'UPI';
+  upi = '';
+  holder = '';
+  card = '';
+  expiry = '';
+  cvv = '';
+  masked = '';
+  decline = false;
+  confirming = false;
   processing = false;
   error = '';
 
-  get eligible(): Ticket[] {
-    return this.tickets.filter(
-      (ticket) =>
-        !['CLOSED', 'RESOLVED'].includes(ticket.status) &&
-        !this.receipts.some((receipt) => receipt.ticketId === ticket.id),
+  ngOnInit() {
+    this.charge = this.pending.find((c) => c.ticketId === this.initialId) ?? this.pending[0];
+  }
+
+  get pending() {
+    return this.charges.filter(
+      (c) =>
+        !c.paidAt &&
+        this.tickets.some((t) => t.id === c.ticketId && !['RESOLVED', 'CLOSED'].includes(t.status)),
     );
   }
-
-  async ngOnInit() {
-    await this.load();
+  get history() {
+    return this.charges
+      .filter((c) => c.paidAt)
+      .sort((a, b) => Date.parse(b.paidAt!) - Date.parse(a.paidAt!));
   }
-
-  async load() {
-    this.step = 'loading';
-    try {
-      this.receipts = await firstValueFrom(this.http.get<Receipt[]>(this.endpoint));
-      this.reset();
-    } catch {
-      this.step = 'error';
+  title(id: number) {
+    return this.tickets.find((t) => t.id === id)?.title;
+  }
+  clearFields() {
+    this.upi = this.holder = this.card = this.expiry = this.cvv = this.error = '';
+    this.confirming = false;
+  }
+  review() {
+    if (!this.charge) return;
+    this.decline = false;
+    if (this.method === 'UPI') {
+      const id = this.upi.trim();
+      if (!/^[a-z0-9][a-z0-9._-]{1,48}@test$/i.test(id)) {
+        this.error = 'Use a fictional UPI ID ending in @test, such as asha@test.';
+        return;
+      }
+      this.masked = id[0] + '•••@test';
+      this.decline = id.toLowerCase() === 'decline@test';
+    } else {
+      const number = this.card.replace(/\s/g, '');
+      if (!['4242424242424242', '4000000000000002'].includes(number)) {
+        this.error = 'Only the two sandbox card numbers shown below are accepted.';
+        return;
+      }
+      const [month, year] = this.expiry.split('/').map(Number);
+      if (
+        !/^(0[1-9]|1[0-2])\/\d{2}$/.test(this.expiry) ||
+        new Date(2000 + year, month, 1) <= new Date()
+      ) {
+        this.error = 'Enter a future expiry in MM/YY format.';
+        return;
+      }
+      if (!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(this.holder.trim()) || !/^\d{3}$/.test(this.cvv)) {
+        this.error = 'Enter a test cardholder name and a three-digit test CVV.';
+        return;
+      }
+      this.masked = 'Card •••• ' + number.slice(-4);
+      this.decline = number.endsWith('0002');
     }
+    // Discard the input before confirmation. Only the simulated outcome reaches the server.
+    this.clearFields();
+    this.confirming = true;
   }
-
-  reset() {
-    this.ticket = undefined;
-    this.method = 'UPI';
-    this.step = 'choose';
-    this.error = '';
-  }
-
-  showReceipt(receipt: Receipt) {
-    this.receipt = receipt;
-    this.step = 'receipt';
-    this.error = '';
-  }
-
   async confirm() {
-    if (this.processing || !this.ticket || !this.service || this.step !== 'confirm') return;
+    if (this.processing || !this.confirming || !this.charge) return;
     this.processing = true;
-    this.error = '';
     try {
       const checkout = {
-        ticketId: this.ticket.id,
-        method: this.method,
-        quotedPrice: this.service.basePrice,
+        ticketId: this.charge.ticketId,
+        quotedPrice: this.charge.amount,
+        method: this.decline ? 'DECLINED_CARD' : this.method,
       };
-      const receipt = await firstValueFrom(
-        this.http.post<Receipt>(this.endpoint, checkout, {
+      this.receipt = await firstValueFrom(
+        this.http.post<Charge>('/api/demo/payments', checkout, {
           headers: { 'X-CSRF-TOKEN': this.csrf },
         }),
       );
-      this.receipts = [receipt, ...this.receipts.filter((r) => r.ticketId !== receipt.ticketId)];
-      this.showReceipt(receipt);
+      this.paid.emit(this.receipt);
+      this.charge = this.pending.find((c) => c.ticketId !== this.receipt?.ticketId);
     } catch (error) {
       const status = error instanceof HttpErrorResponse ? error.status : 0;
       this.error =
         status === 402
-          ? 'Card declined. Choose another test method.'
+          ? 'Payment declined. Try another test method.'
           : status === 409
-            ? 'The ticket or price changed. Reload the workspace to review it.'
-            : 'Payment unconfirmed. Check your receipts or retry this ticket.';
-      this.step = 'choose';
+            ? 'The request changed. Refresh and review the ticket.'
+            : 'Payment unconfirmed. Reload to check the receipt before retrying.';
     } finally {
       this.processing = false;
+      this.confirming = false;
     }
-  }
-
-  print() {
-    window.print();
   }
 }

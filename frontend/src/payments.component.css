@@ -97,3 +97,27 @@ small {
     grid-template-columns: 1fr;
   }
 }
+.fields label {
+  display: grid;
+  gap: 6px;
+  margin: 15px 0 6px;
+  min-width: 0;
+}
+.fields input {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.summary p {
+  margin-top: 14px;
+}
+.download {
+  display: inline-block;
+  margin: 10px;
+  font-weight: 650;
+}

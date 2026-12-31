@@ -6,31 +6,35 @@ Can several checkout complaints be traced to the same incident? HelpDesk groups 
 
 ## Try the hosted application
 
-Select a demo role and sign in. Use fictional data. Sign out and choose another role in the same browser to keep working on the same tickets. A separate browser gets a separate workspace.
+Choose a profile on the sign-in page to fill the demo credentials. Sign out to switch roles in the same browser. Each browser gets its own demo workspace. Use fictional information only. Sign up creates a customer account. Public registration never grants a staff role.
 
 | Account | Walkthrough |
 | --- | --- |
-| agent | Open Investigations, compare the proposed checkout group with the separate refund, then save a review. |
-| customer | Try Improve with AI on a ticket description. Submit it and find the latest ticket in the SLA queue. |
-| admin | Review an incident, open a linked report and assign the ticket. |
+| customer · Asha Rao | Review the ₹149 express delivery request on the keyboard ticket. Try Improve with AI on a new ticket. |
+| customer2 · Kabir Shah | Check a paid delivery request and an order missing after a UPI payment. |
+| customer3 · Neha Iyer | Check an order that was never confirmed after checkout. |
+| admin, admin2, admin3 | Review the requester, payment state and timeline. Assign an agent or request a specific payment. |
+| agent, agent2, agent3, agent4, agent5 | Respond to tickets or review the proposed incident. |
 
-Spring Security enforces role permissions on the server. These shared demo accounts do not grant access to anyone else's tickets. The UI is Angular, the API uses Java 17 and Spring Boot, and the Docker build verifies the pinned Potion model checksums.
+In Investigations, compare Kabir’s and Neha’s reports. Accept the group, select the affected tickets and enter a customer-safe resolution. Each selected customer receives a separate comment. The transaction checks membership and the evidence revision before changing any status. Rejected groups cannot be resolved together.
 
 ## Customer checkout
 
-Payments offers one optional device diagnosis per active ticket. The server checks ticket ownership and catalog price, then locks the ticket during confirmation. Repeated confirmations return the existing receipt. Choose Test decline to try a failure, then retry with simulated UPI or Visa. No provider is called. Receipts expire with the demo workspace.
+Support is free unless an administrator requests a specific charge. Enter a fictional UPI address ending in `@test` or use one of the listed test card numbers with a future expiry and three-digit test CVV. Use `decline@test` for a decline. Payment instrument details stay in the browser. Only the simulated method, ticket and quoted amount are submitted. The server verifies ownership, price and ticket state, locks the ticket and returns the previous receipt on retry.
+
+Paid tickets offer a downloadable PDF. Customers may attach one fictional receipt to a charge, under 4,000,000 bytes and up to ten pages. Attaching a receipt never confirms payment. The demo performs format checks and has no malware scanning service. Use disposable samples only.
 
 ## Deployment modes
 
 | Feature | Render portfolio | Docker Compose |
 | --- | --- | --- |
 | Classification and retrieval | Spring AI EmbeddingModel backed by local Potion (64 dimensions) | Same |
-| Incident correlation | Checkout rules and 30-minute window | Also requires indexed vector similarity |
+| Incident correlation | Checkout rules and 30-minute window | Also checks indexed similarity for same-customer pairs |
 | Cache | Local Redis, 15-minute TTL | Redis service |
 | Persistence | H2, resets on restart | MySQL 8.4 with named volume |
 | Ticket creation | Transactional journal | Journal and transactional outbox, Kafka consumer |
 
-No external model key is needed. Copilot ranks published articles, falls back to category guidance below the similarity threshold and always prioritizes safety escalation for critical reports. This is retrieval, not generative chat. Without model files the basic portfolio profile falls back to rules.
+The writing assistant combines local intent retrieval with English editing rules. Customers review the draft before applying it and can undo it. No external model key is needed. Copilot ranks published articles, falls back to category guidance below the similarity threshold and always prioritizes safety escalation for critical reports. This is retrieval, not generative chat. Without model files the basic portfolio profile falls back to rules.
 
 ## Run locally
 

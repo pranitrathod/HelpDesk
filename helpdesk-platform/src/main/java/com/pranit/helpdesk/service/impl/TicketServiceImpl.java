@@ -1,13 +1,13 @@
 package com.pranit.helpdesk.service.impl;
 
 import com.pranit.helpdesk.domain.AppUser;
+import com.pranit.helpdesk.domain.PaymentStatus;
 import com.pranit.helpdesk.domain.Priority;
 import com.pranit.helpdesk.domain.Role;
 import com.pranit.helpdesk.domain.Ticket;
-import com.pranit.helpdesk.domain.TicketLocation;
 import com.pranit.helpdesk.domain.TicketComment;
+import com.pranit.helpdesk.domain.TicketLocation;
 import com.pranit.helpdesk.domain.TicketPayment;
-import com.pranit.helpdesk.domain.PaymentStatus;
 import com.pranit.helpdesk.domain.TicketStatus;
 import com.pranit.helpdesk.dto.AddCommentRequest;
 import com.pranit.helpdesk.dto.AssignTicketRequest;
@@ -51,21 +51,19 @@ public class TicketServiceImpl implements TicketService {
   public TicketResponse create(Long requesterId, CreateTicketRequest request) {
     AppUser requester = user(requesterId);
 
-    Ticket ticket = tickets.save(
-        new Ticket(
-            request.getTitle(),
-            request.getDescription(),
-            request.getPriority(),
-            requester,
-            Instant.now().plus(sla(request.getPriority()))));
+    Ticket ticket =
+        tickets.save(
+            new Ticket(
+                request.getTitle(),
+                request.getDescription(),
+                request.getPriority(),
+                requester,
+                Instant.now().plus(sla(request.getPriority()))));
 
     if (request.getLatitude() != null && request.getLongitude() != null) {
       locations.save(
           new TicketLocation(
-              ticket,
-              request.getLatitude(),
-              request.getLongitude(),
-              request.getAddress()));
+              ticket, request.getLatitude(), request.getLongitude(), request.getAddress()));
     }
 
     publish("TICKET_CREATED", ticket, requesterId);
@@ -84,14 +82,11 @@ public class TicketServiceImpl implements TicketService {
     return (requesterId == null
             ? tickets.findAllByOrderByCreatedAtDesc()
             : tickets.findByRequesterIdOrderByCreatedAtDesc(requesterId))
-        .stream()
-        .map(this::dto)
-        .toList();
+        .stream().map(this::dto).toList();
   }
 
   @Override
-  public TicketResponse assign(
-      Long id, AssignTicketRequest request, Long actorId) {
+  public TicketResponse assign(Long id, AssignTicketRequest request, Long actorId) {
     Ticket ticket = lockedTicket(id);
     rejectClosed(ticket);
 
@@ -107,8 +102,7 @@ public class TicketServiceImpl implements TicketService {
   }
 
   @Override
-  public TicketResponse updateStatus(
-      Long id, UpdateStatusRequest request, Long actorId) {
+  public TicketResponse updateStatus(Long id, UpdateStatusRequest request, Long actorId) {
     Ticket ticket = lockedTicket(id);
     transition(ticket.getStatus(), request.getStatus());
     ticket.changeStatus(request.getStatus());
@@ -117,27 +111,25 @@ public class TicketServiceImpl implements TicketService {
   }
 
   @Override
-  public CommentResponse addComment(
-      Long id, AddCommentRequest request, Long authorId) {
+  public CommentResponse addComment(Long id, AddCommentRequest request, Long authorId) {
     Ticket ticket = lockedTicket(id);
     AppUser author = user(authorId);
     TicketComment parent = null;
 
     if (request.getParentCommentId() != null) {
-      parent = comments.findById(request.getParentCommentId())
-          .orElseThrow(
-              () -> new ResourceNotFoundException(
-                  "Comment", request.getParentCommentId()));
+      parent =
+          comments
+              .findById(request.getParentCommentId())
+              .orElseThrow(
+                  () -> new ResourceNotFoundException("Comment", request.getParentCommentId()));
 
       if (!parent.getTicket().getId().equals(id)) {
-        throw new InvalidTicketStateException(
-            "A reply must belong to the same ticket");
+        throw new InvalidTicketStateException("A reply must belong to the same ticket");
       }
     }
 
     TicketComment comment =
-        comments.save(
-            new TicketComment(ticket, author, parent, request.getMessage()));
+        comments.save(new TicketComment(ticket, author, parent, request.getMessage()));
 
     publish("TICKET_COMMENTED", ticket, authorId);
     return commentDto(comment);
@@ -147,9 +139,7 @@ public class TicketServiceImpl implements TicketService {
   @Transactional(readOnly = true)
   public List<CommentResponse> comments(Long id) {
     ticket(id);
-    return comments.findByTicketIdOrderByCreatedAtAsc(id).stream()
-        .map(this::commentDto)
-        .toList();
+    return comments.findByTicketIdOrderByCreatedAtAsc(id).stream().map(this::commentDto).toList();
   }
 
   @Override
@@ -158,17 +148,13 @@ public class TicketServiceImpl implements TicketService {
     Ticket ticket = lockedTicket(id);
 
     if (payments.findByTicketId(id).isPresent()) {
-      throw new InvalidTicketStateException(
-          "A payment already exists for this ticket");
+      throw new InvalidTicketStateException("A payment already exists for this ticket");
     }
 
     TicketPayment payment =
         payments.save(
             new TicketPayment(
-                ticket,
-                request.getAmount(),
-                request.getCurrency(),
-                "HD-" + UUID.randomUUID()));
+                ticket, request.getAmount(), request.getCurrency(), "HD-" + UUID.randomUUID()));
 
     payment.markAuthorized();
     publish("PAYMENT_AUTHORIZED", ticket, actorId);
@@ -179,13 +165,12 @@ public class TicketServiceImpl implements TicketService {
   public TicketPaymentResponse refund(Long id, Long actorId) {
     Ticket ticket = lockedTicket(id);
     TicketPayment payment =
-        payments.findByTicketId(id)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Payment for ticket", id));
+        payments
+            .findByTicketId(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Payment for ticket", id));
 
     if (payment.getStatus() != PaymentStatus.AUTHORIZED) {
-      throw new InvalidTicketStateException(
-          "Only authorized payments can be refunded");
+      throw new InvalidTicketStateException("Only authorized payments can be refunded");
     }
 
     payment.markRefunded();
@@ -194,18 +179,15 @@ public class TicketServiceImpl implements TicketService {
   }
 
   private Ticket lockedTicket(Long id) {
-    return tickets.findForUpdate(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Ticket", id));
+    return tickets.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Ticket", id));
   }
 
   private Ticket ticket(Long id) {
-    return tickets.findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Ticket", id));
+    return tickets.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ticket", id));
   }
 
   private AppUser user(Long id) {
-    return users.findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    return users.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
   }
 
   private void publish(String type, Ticket ticket, Long actorId) {
@@ -223,8 +205,7 @@ public class TicketServiceImpl implements TicketService {
 
   private void rejectClosed(Ticket ticket) {
     if (ticket.getStatus() == TicketStatus.CLOSED) {
-      throw new InvalidTicketStateException(
-          "Closed tickets cannot be changed");
+      throw new InvalidTicketStateException("Closed tickets cannot be changed");
     }
   }
 
@@ -237,6 +218,10 @@ public class TicketServiceImpl implements TicketService {
     }
   }
 
+  private String identity(AppUser person) {
+    return person.getEmail().endsWith("@example.invalid") ? person.getName() : person.getEmail();
+  }
+
   private TicketResponse dto(Ticket ticket) {
     return new TicketResponse(
         ticket.getId(),
@@ -244,8 +229,8 @@ public class TicketServiceImpl implements TicketService {
         ticket.getDescription(),
         ticket.getPriority(),
         ticket.getStatus(),
-        ticket.getRequester().getEmail(),
-        ticket.getAssignee() == null ? null : ticket.getAssignee().getEmail(),
+        identity(ticket.getRequester()),
+        ticket.getAssignee() == null ? null : identity(ticket.getAssignee()),
         ticket.getCreatedAt(),
         ticket.getUpdatedAt(),
         ticket.getSlaDueAt());
@@ -255,7 +240,7 @@ public class TicketServiceImpl implements TicketService {
     return new CommentResponse(
         comment.getId(),
         comment.getParentComment() == null ? null : comment.getParentComment().getId(),
-        comment.getAuthor().getEmail(),
+        identity(comment.getAuthor()),
         comment.getMessage(),
         comment.getCreatedAt());
   }

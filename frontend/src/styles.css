@@ -690,3 +690,14 @@ nav button.current { background: linear-gradient(120deg,#3d4e8b,#29345b); box-sh
   aside,header,footer,app-payments button,app-payments > p {display:none!important}
   app-payments .receipt {box-shadow:none}
 }
+.billing {background:#f5f5fc;padding:18px;border:1px solid #e1e0ed;border-radius:14px;margin:16px 0;overflow-wrap:anywhere}
+.billing p {margin:5px 0 10px}
+.billing label,.billing input[type=file] {display:block;margin:10px 0}
+.billing form label {display:grid}
+.billing input[type=checkbox] {width:18px;height:18px;vertical-align:middle;accent-color:#5144cb}
+.billing summary {cursor:pointer;color:#4736a5;font-weight:600}
+.settled {color:#107453;font-weight:650}
+.identity {white-space:normal;overflow-wrap:anywhere}
+.investigation small {display:block}
+.detail>p:first-of-type {white-space:pre-line;overflow-wrap:anywhere}
+.detail>p>strong {white-space:normal}

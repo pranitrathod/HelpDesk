@@ -9,6 +9,7 @@ import {
   InvestigationBoard,
   Article,
   Bootstrap,
+  Charge,
   Catalog,
   Comment,
   HistoryEntry,
@@ -102,8 +103,114 @@ export class AppComponent implements OnInit {
     });
   }
 
-  get diagnosis() {
-    return this.catalog.find((item) => item.code === 'REPAIR' && item.basePrice > 0);
+  displayName = '';
+  agents: Bootstrap['agents'] = [];
+  agentId?: number;
+  charges: Charge[] = [];
+  paymentId?: number;
+  amount?: number;
+  reason = '';
+  resolutions: Record<string, string | undefined> = {};
+  excluded: Record<number, boolean> = {};
+
+  chargeFor(id: number) {
+    return this.charges.find((c) => c.ticketId === id);
+  }
+
+  paymentLabel(ticket: Ticket) {
+    const charge = this.chargeFor(ticket.id);
+    if (!charge) return 'No payment required';
+    return charge.paidAt ? 'Paid' : this.isActive(ticket) ? 'Payment due' : 'Unpaid · inactive';
+  }
+
+  recordPayment(charge: Charge) {
+    this.charges = this.charges.map((c) => (c.ticketId === charge.ticketId ? charge : c));
+  }
+
+  async requestPayment(id: number) {
+    if (this.busy || !this.amount || !this.reason.trim()) return;
+    this.busy = true;
+    this.error = '';
+    try {
+      await firstValueFrom(
+        this.http.post(
+          '/api/demo/tickets/' + id + '/charge',
+          { amount: this.amount, reason: this.reason.trim() },
+          { headers: this.headers() },
+        ),
+      );
+      await this.load();
+      await this.loadHistory(id);
+      this.notice = 'Payment requested.';
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async uploadProof(input: HTMLInputElement, charge: Charge) {
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    this.notice = this.error = '';
+    if (
+      file.size >= 4000000 ||
+      !file.size ||
+      file.type !== 'application/pdf' ||
+      !file.name.toLowerCase().endsWith('.pdf')
+    ) {
+      this.error = 'Select a non-empty PDF under 4 MB.';
+      return;
+    }
+    const form = new FormData();
+    form.append('file', file);
+    this.busy = true;
+    try {
+      await firstValueFrom(
+        this.http.post('/api/demo/tickets/' + charge.ticketId + '/proof', form, {
+          headers: this.headers(),
+        }),
+      );
+      charge.hasProof = true;
+      this.notice = 'Receipt attached. Payment status is unchanged.';
+      await this.loadHistory(charge.ticketId);
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  included(incident: Incident) {
+    return incident.reports.filter((t) => !this.excluded[t.id]).map((t) => t.id);
+  }
+
+  async resolveGroup(incident: Incident) {
+    const revision = incident.revision;
+    const ticketIds = this.included(incident);
+    const message = this.resolutions[revision]?.trim();
+    if (this.busy || !message || ticketIds.length < 2) return;
+    this.busy = true;
+    this.notice = this.error = '';
+    try {
+      await firstValueFrom(
+        this.http.post(
+          '/api/demo/investigations/resolve',
+          { revision, ticketIds, message },
+          { headers: this.headers() },
+        ),
+      );
+      await this.load();
+      await this.loadInvestigations();
+      if (!this.error)
+        this.notice =
+          ticketIds.length + ' tickets resolved. Each customer received the shared reply.';
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   get recentActive(): Ticket[] {
@@ -123,6 +230,9 @@ export class AppComponent implements OnInit {
     try {
       const data = await firstValueFrom(this.http.get<Bootstrap>('/api/demo/bootstrap'));
       this.role = data.role;
+      this.displayName = data.name;
+      this.agents = data.agents;
+      this.charges = data.charges;
       this.csrf = data.csrfToken;
       this.tickets = data.tickets;
       this.catalog = data.catalog;
@@ -185,9 +295,13 @@ export class AppComponent implements OnInit {
 
     return this.tickets.filter((ticket) => {
       const matchesStatus = this.filter === 'ALL' || ticket.status === this.filter;
-      const matchesSearch = [ticket.title, ticket.description, String(ticket.id)].some((value) =>
-        value.toLowerCase().includes(search),
-      );
+      const matchesSearch = [
+        ticket.title,
+        ticket.description,
+        ticket.requester,
+        ticket.assignee || '',
+        String(ticket.id),
+      ].some((value) => value.toLowerCase().includes(search));
 
       return matchesStatus && matchesSearch;
     });
@@ -203,6 +317,7 @@ export class AppComponent implements OnInit {
   navigate(page: string): void {
     window.scrollTo(0, 0);
     this.page = page;
+    this.paymentId = undefined;
     this.clearDraft();
     ++this.commentRequest;
     this.commentsLoading = false;
@@ -372,6 +487,10 @@ export class AppComponent implements OnInit {
     const request = ++this.commentRequest;
     this.commentsLoading = true;
     window.scrollTo(0, 0);
+    this.agentId =
+      this.agents.find((agent) => agent.name === ticket.assignee)?.id ?? this.agents[0]?.id;
+    this.reason = '';
+    this.amount = undefined;
     this.selected = ticket;
     this.notice = '';
     if (this.isStaff) void this.analyze(ticket);
@@ -402,7 +521,7 @@ export class AppComponent implements OnInit {
     if (!this.selected || this.busy) return;
 
     const id = this.selected.id;
-    const request = kind === 'status' ? { status: this.nextStatus } : {};
+    const request = kind === 'status' ? { status: this.nextStatus } : { agentId: this.agentId };
     this.busy = true;
     this.error = '';
 
