@@ -1,11 +1,39 @@
+databases:
+  - name: helpdesk-portfolio-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    ipAllowList: []
+
 services:
   - type: web
     name: helpdesk-portfolio
     runtime: docker
+    region: singapore
     plan: free
     branch: portfolio/angular-demo
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: portfolio
+        value: portfolio,postgres
+      - key: HD_DB_HOST
+        fromDatabase:
+          name: helpdesk-portfolio-db
+          property: host
+      - key: HD_DB_PORT
+        fromDatabase:
+          name: helpdesk-portfolio-db
+          property: port
+      - key: HD_DB_NAME
+        fromDatabase:
+          name: helpdesk-portfolio-db
+          property: database
+      - key: HD_DB_USER
+        fromDatabase:
+          name: helpdesk-portfolio-db
+          property: user
+      - key: HD_DB_PASSWORD
+        fromDatabase:
+          name: helpdesk-portfolio-db
+          property: password
