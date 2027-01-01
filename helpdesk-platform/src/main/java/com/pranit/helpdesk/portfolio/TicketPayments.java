@@ -52,7 +52,7 @@ public class TicketPayments {
     return jdbc.query(
         """
 select ticket_id, reason, amount, reference_id, method, paid_at, proof is not null as attached
-from ticket_charges where customer_id = ? order by paid_at desc, ticket_id desc
+from ticket_charges c where customer_id = ? and exists (select 1 from tickets t where t.id=c.ticket_id and t.duplicate_of_id is null) order by paid_at desc, ticket_id desc
 """,
         (row, index) -> {
           Timestamp paid = row.getTimestamp("paid_at");
@@ -71,7 +71,7 @@ from ticket_charges where customer_id = ? order by paid_at desc, ticket_id desc
   private Ticket lock(long customer, long id) {
     return tickets
         .findForUpdate(id)
-        .filter(t -> t.getRequester().getId().equals(customer))
+        .filter(t -> t.getRequester().getId().equals(customer) && t.getDuplicateOfId() == null)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
 

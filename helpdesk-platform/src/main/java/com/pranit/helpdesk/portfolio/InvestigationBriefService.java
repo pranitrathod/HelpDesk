@@ -141,12 +141,12 @@ class InvestigationBriefService {
         model == null ? "Runbook guidance" : "Model unavailable");
   }
 
-  String revision(long owner, List<TicketResponse> group, ArticleResponse book) {
+  String revision(String scope, List<TicketResponse> group, ArticleResponse book) {
     try {
       String data =
           this.json.writeValueAsString(
               List.of(
-                  owner,
+                  scope,
                   book.getSlug(),
                   group,
                   book.getContent(),

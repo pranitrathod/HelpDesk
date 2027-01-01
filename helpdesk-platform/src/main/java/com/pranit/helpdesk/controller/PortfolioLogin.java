@@ -1,6 +1,6 @@
 package com.pranit.helpdesk.controller;
 
-import com.pranit.helpdesk.portfolio.DemoAccounts;
+import com.pranit.helpdesk.portfolio.AccountService;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class PortfolioLogin {
   private final String page;
 
-  private final DemoAccounts accounts;
+  private final AccountService accounts;
 
   @PostMapping("/signup")
   public org.springframework.web.servlet.view.RedirectView signup(
@@ -36,7 +36,7 @@ public class PortfolioLogin {
     return new org.springframework.web.servlet.view.RedirectView("/login");
   }
 
-  public PortfolioLogin(DemoAccounts accounts) throws IOException {
+  public PortfolioLogin(AccountService accounts) throws IOException {
     this.accounts = accounts;
     page = new ClassPathResource("portfolio-login.html").getContentAsString(StandardCharsets.UTF_8);
   }
@@ -45,7 +45,7 @@ public class PortfolioLogin {
   public String login(
       HttpSession session, CsrfToken csrf, @RequestParam(required = false) String error) {
     var directory =
-        DemoAccounts.DIRECTORY.stream()
+        AccountService.DIRECTORY.stream()
             .map(
                 profile ->
                     """
@@ -57,7 +57,8 @@ public class PortfolioLogin {
                             profile.password(),
                             profile.name(),
                             profile.name(),
-                            profile.email(),
+                            org.springframework.web.util.HtmlUtils.htmlEscape(
+                                accounts.publicEmail(profile)),
                             profile.role()))
             .collect(java.util.stream.Collectors.joining());
     Object result = session.getAttribute("registrationStatus");
@@ -70,6 +71,6 @@ public class PortfolioLogin {
             error == null
                 ? ""
                 : "<p role=\"alert\">Sign-in failed. Check your username or email address and"
-                      + " password.</p>");
+                    + " password.</p>");
   }
 }

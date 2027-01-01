@@ -2,14 +2,14 @@ package com.pranit.helpdesk.controller;
 
 import com.pranit.helpdesk.domain.*;
 import com.pranit.helpdesk.dto.*;
-import com.pranit.helpdesk.portfolio.DemoAccounts;
+import com.pranit.helpdesk.portfolio.AccountService;
 import com.pranit.helpdesk.portfolio.InvestigationService;
 import com.pranit.helpdesk.portfolio.ReceiptPdf;
+import com.pranit.helpdesk.portfolio.SupportAccessService;
+import com.pranit.helpdesk.portfolio.SupportAccessService.Viewer;
 import com.pranit.helpdesk.portfolio.TicketAssistant;
 import com.pranit.helpdesk.portfolio.TicketJournal;
 import com.pranit.helpdesk.portfolio.TicketPayments;
-import com.pranit.helpdesk.portfolio.WorkspaceService;
-import com.pranit.helpdesk.portfolio.WorkspaceService.Viewer;
 import com.pranit.helpdesk.repository.TicketRepository;
 import com.pranit.helpdesk.service.*;
 import jakarta.servlet.http.HttpSession;
@@ -32,9 +32,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Profile("portfolio")
 @RequiredArgsConstructor
 public class PortfolioController {
-  private final DemoAccounts accounts;
+  private final AccountService accounts;
   private final TicketService tickets;
-  private final WorkspaceService spaces;
+  private final SupportAccessService spaces;
   private final ServiceCatalogService catalog;
   private final KnowledgeBaseService articles;
 
@@ -92,22 +92,21 @@ public class PortfolioController {
       List<TicketResponse> tickets,
       List<CatalogItemResponse> catalog,
       List<ArticleResponse> articles,
-      List<WorkspaceService.Member> agents,
+      List<SupportAccessService.Member> agents,
       List<TicketPayments.Charge> charges) {}
 
   private Viewer viewer(HttpSession session) {
-    var viewer = (Viewer) session.getAttribute("portfolioViewer");
     var actor =
         org.springframework.security.core.context.SecurityContextHolder.getContext()
             .getAuthentication();
-    if (viewer == null || actor == null || !viewer.login().equalsIgnoreCase(actor.getName()))
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Reload the workspace.");
-    return viewer;
+    if (actor == null || !actor.isAuthenticated())
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+    return spaces.open(actor.getName());
   }
 
   private long owner(HttpSession session, long id) {
     return viewer(session).customers().stream()
-        .filter(customer -> ticketRows.existsByIdAndRequesterId(id, customer))
+        .filter(customer -> ticketRows.existsByIdAndRequesterIdAndDuplicateOfIdIsNull(id, customer))
         .findFirst()
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
@@ -144,20 +143,20 @@ public class PortfolioController {
 
   @GetMapping("/investigations")
   public InvestigationService.Board investigations(HttpSession session) {
-    return investigations.board(viewer(session).customers());
+    return investigations.board(viewer(session).scope(), viewer(session).customers());
   }
 
   @PostMapping("/investigations/review")
   public void review(HttpSession session, @RequestBody InvestigationService.Review review) {
     var viewer = viewer(session);
-    investigations.review(viewer.customers(), viewer.self().id(), review);
+    investigations.review(viewer.scope(), viewer.customers(), viewer.self().id(), review);
   }
 
   @PostMapping("/investigations/resolve")
   public void resolve(
       HttpSession session, @Valid @RequestBody InvestigationService.Resolution resolution) {
     var viewer = viewer(session);
-    investigations.resolve(viewer.customers(), viewer.self().id(), resolution);
+    investigations.resolve(viewer.scope(), viewer.customers(), viewer.self().id(), resolution);
   }
 
   @GetMapping("/tickets/{id}/history")
@@ -167,13 +166,8 @@ public class PortfolioController {
 
   @GetMapping("/bootstrap")
   public Bootstrap bootstrap(
-      HttpSession session,
-      CsrfToken csrf,
-      java.security.Principal principal,
-      @CookieValue(value = "HD_WORKSPACE", required = false) String key,
-      jakarta.servlet.http.HttpServletRequest request,
-      jakarta.servlet.http.HttpServletResponse response) {
-    var viewer = spaces.open(session, key, principal.getName(), request, response);
+      HttpSession session, CsrfToken csrf, java.security.Principal principal) {
+    var viewer = spaces.open(principal.getName());
     var reports =
         viewer.customers().stream()
             .flatMap(customer -> tickets.list(customer).stream())
@@ -186,7 +180,7 @@ public class PortfolioController {
     return new Bootstrap(
         accounts.needsEmail(viewer.login()),
         viewer.self().role(),
-        viewer.self().name(),
+        viewer.self().name() + " (" + viewer.self().role() + ")",
         csrf.getToken(),
         reports,
         catalog.listActive(),

@@ -24,6 +24,7 @@ class CopilotAccessTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired TicketPayments payments;
+  @Autowired SupportAccessService spaces;
 
   @Test
   void safetyEscalationTakesPriorityOverBillingAdvice() throws Exception {
@@ -101,18 +102,20 @@ class CopilotAccessTest {
             .getResponse()
             .getContentAsString();
     long ticket = json.readTree(created).get("id").asLong();
-    var viewer = (WorkspaceService.Viewer) session.getAttribute("portfolioViewer");
+    var viewer = spaces.open("Asha Rao");
+    var admin = spaces.open("Priya Nair");
     payments.request(
         viewer.self().id(),
         ticket,
-        viewer.people().get("Priya Nair").id(),
+        admin.self().id(),
         new TicketPayments.Request("Replacement delivery", new java.math.BigDecimal("499")));
     String checkout =
         """
         {"ticketId":%d,"quotedPrice":499,"method":"UPI"}
         """
             .formatted(ticket);
-    mvc.perform(pay(other, checkout)).andExpect(status().isNotFound());
+    mvc.perform(pay(other, checkout).with(user("Kabir Shah").roles("CUSTOMER")))
+        .andExpect(status().isNotFound());
     mvc.perform(pay(session, checkout.replace(":499", ":1"))).andExpect(status().isConflict());
     mvc.perform(pay(session, checkout.replace("UPI", "DECLINED_CARD")))
         .andExpect(status().isPaymentRequired());
@@ -128,7 +131,7 @@ class CopilotAccessTest {
     mvc.perform(get("/api/demo/payments").session(session).with(customer))
         .andExpect(jsonPath("$.length()").value(1));
     mvc.perform(get("/api/demo/payments").session(other).with(customer))
-        .andExpect(jsonPath("$").isEmpty());
+        .andExpect(jsonPath("$.length()").value(1));
   }
 
   private MockHttpServletRequestBuilder pay(

@@ -13,4 +13,4 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:postgres-journal.sql,classpath:workspace.sql
+      schema-locations: classpath:postgres-journal.sql,classpath:support-scopes.sql,classpath:postgres-integrity.sql

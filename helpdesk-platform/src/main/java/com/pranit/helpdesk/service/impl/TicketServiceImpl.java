@@ -80,8 +80,8 @@ public class TicketServiceImpl implements TicketService {
   @Transactional(readOnly = true)
   public List<TicketResponse> list(Long requesterId) {
     return (requesterId == null
-            ? tickets.findAllByOrderByCreatedAtDesc()
-            : tickets.findByRequesterIdOrderByCreatedAtDesc(requesterId))
+            ? tickets.findByDuplicateOfIdIsNullOrderByCreatedAtDesc()
+            : tickets.findByRequesterIdAndDuplicateOfIdIsNullOrderByCreatedAtDesc(requesterId))
         .stream().map(this::dto).toList();
   }
 
