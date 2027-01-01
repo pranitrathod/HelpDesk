@@ -4,21 +4,24 @@ import com.pranit.helpdesk.portfolio.AccountService;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.view.RedirectView;
+import org.springframework.web.util.HtmlUtils;
 
 @RestController
 @Profile("portfolio")
 public class PortfolioLogin {
   private final String page;
-
   private final AccountService accounts;
 
   @PostMapping("/signup")
-  public org.springframework.web.servlet.view.RedirectView signup(
+  public RedirectView signup(
       HttpSession session,
       @RequestParam String username,
       @RequestParam String name,
@@ -27,13 +30,12 @@ public class PortfolioLogin {
     boolean ok;
     try {
       ok =
-          accounts.register(
-              username.trim().toLowerCase(java.util.Locale.ROOT), name.trim(), password, email);
+          accounts.register(username.trim().toLowerCase(Locale.ROOT), name.trim(), password, email);
     } catch (DataIntegrityViolationException duplicate) {
       ok = false;
     }
     session.setAttribute("registrationStatus", ok ? "created" : "invalid");
-    return new org.springframework.web.servlet.view.RedirectView("/login");
+    return new RedirectView("/login");
   }
 
   public PortfolioLogin(AccountService accounts) throws IOException {
@@ -44,6 +46,7 @@ public class PortfolioLogin {
   @GetMapping(value = "/login", produces = "text/html;charset=UTF-8")
   public String login(
       HttpSession session, CsrfToken csrf, @RequestParam(required = false) String error) {
+    var addresses = accounts.publicDemoAddresses();
     var directory =
         AccountService.DIRECTORY.stream()
             .map(
@@ -57,15 +60,16 @@ public class PortfolioLogin {
                             profile.password(),
                             profile.name(),
                             profile.name(),
-                            org.springframework.web.util.HtmlUtils.htmlEscape(
-                                accounts.publicEmail(profile)),
+                            HtmlUtils.htmlEscape(
+                                addresses.getOrDefault(
+                                    profile.name().toLowerCase(Locale.ROOT), "")),
                             profile.role()))
-            .collect(java.util.stream.Collectors.joining());
+            .collect(Collectors.joining());
     Object result = session.getAttribute("registrationStatus");
     session.removeAttribute("registrationStatus");
     return page.replace("REGISTRATION_STATUS", result == null ? "" : result.toString())
         .replace("DEMO_DIRECTORY", directory)
-        .replace("CSRF_VALUE", org.springframework.web.util.HtmlUtils.htmlEscape(csrf.getToken()))
+        .replace("CSRF_VALUE", HtmlUtils.htmlEscape(csrf.getToken()))
         .replace(
             "LOGIN_ERROR",
             error == null

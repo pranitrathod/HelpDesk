@@ -13,29 +13,24 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class CreateCatalogItemRequest {
- 
+
   @NotBlank
   @Size(max = 80)
   private String code;
 
- 
   @NotBlank
   @Size(max = 200)
   private String name;
 
- 
   @NotBlank
   @Size(max = 2000)
   private String description;
 
- 
   @NotBlank
   @Size(max = 100)
   private String category;
 
- 
   @NotNull
   @DecimalMin("0.00")
   private BigDecimal basePrice;
-
 }

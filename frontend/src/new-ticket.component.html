@@ -1,0 +1,61 @@
+<section class="panel formpanel">
+  <h2>Report a product issue</h2>
+  <p>Tell us what went wrong. Leave out passwords, PINs and bank details.</p>
+  <p *ngIf="error" role="alert" class="error">{{ error }}</p>
+  <form (ngSubmit)="create()">
+    <label>
+      Subject
+      <input
+        name="title"
+        [(ngModel)]="form.title"
+        required
+        maxlength="200"
+        placeholder="e.g. Headphones not working"
+      />
+    </label>
+    <label>
+      Description
+      <textarea
+        name="description"
+        [(ngModel)]="form.description"
+        (ngModelChange)="clearDraft()"
+        placeholder="What happened, when did it start and what have you tried?"
+        required
+        maxlength="4000"
+        rows="5"
+      >
+      </textarea>
+    </label>
+    <button
+      type="button"
+      class="assist"
+      (click)="suggest()"
+      [disabled]="busy || drafting || !form.description.trim()"
+    >
+      {{ drafting ? 'Checking description…' : '✦ Improve with AI' }}
+    </button>
+    <button type="button" *ngIf="original" (click)="form.description = original; clearDraft()">
+      Undo suggestion
+    </button>
+    <div *ngIf="draft as d" class="preview" aria-live="polite">
+      <b>Suggested wording · {{ d.category }}</b>
+      <p>{{ d.suggestion }}</p>
+      <p>{{ d.question }}</p>
+      <button
+        type="button"
+        *ngIf="d.suggestion.length <= 4000; else tooLong"
+        (click)="applyDraft()"
+      >
+        Use suggestion
+      </button>
+      <ng-template #tooLong>Shorten your description to fit the suggestion.</ng-template>
+      <button type="button" (click)="clearDraft()">Dismiss</button>
+    </div>
+    <p class="muted">
+      We assign priority automatically. You’ll see your deadline after submission.
+    </p>
+    <button class="primary" [disabled]="busy || !form.title.trim() || !form.description.trim()">
+      Submit ticket
+    </button>
+  </form>
+</section>

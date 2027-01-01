@@ -1,6 +1,7 @@
 package com.pranit.helpdesk.dto;
 
 import com.pranit.helpdesk.domain.Priority;
+import com.pranit.helpdesk.domain.Ticket;
 import com.pranit.helpdesk.domain.TicketStatus;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
@@ -19,4 +20,18 @@ public class TicketResponse {
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Instant slaDueAt;
+
+  public static TicketResponse from(Ticket ticket) {
+    return new TicketResponse(
+        ticket.getId(),
+        ticket.getTitle(),
+        ticket.getDescription(),
+        ticket.getPriority(),
+        ticket.getStatus(),
+        ticket.getRequester().getName(),
+        ticket.getAssignee() == null ? null : ticket.getAssignee().getName(),
+        ticket.getCreatedAt(),
+        ticket.getUpdatedAt(),
+        ticket.getSlaDueAt());
+  }
 }

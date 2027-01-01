@@ -2,11 +2,15 @@ package com.pranit.helpdesk.portfolio;
 
 import com.pranit.helpdesk.domain.AppUser;
 import com.pranit.helpdesk.domain.Role;
+import com.pranit.helpdesk.dto.TicketResponse;
+import com.pranit.helpdesk.repository.TicketRepository;
 import com.pranit.helpdesk.repository.UserRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Profile("portfolio")
@@ -14,20 +18,27 @@ import org.springframework.stereotype.Service;
 public class SupportAccessService {
   private final UserRepository users;
   private final AccountService accounts;
+  private final TicketRepository tickets;
 
   public record Member(long id, String name, String role) {
     static Member from(AppUser person) {
-      String role =
-          switch (person.getRole()) {
-            case USER -> "customer";
-            case AGENT -> "agent";
-            case ADMIN -> "admin";
-          };
-      return new Member(person.getId(), person.getName(), role);
+      return new Member(person.getId(), person.getName(), roleName(person.getRole()));
+    }
+
+    static Member from(UserRepository.SupportMember person) {
+      return new Member(person.getId(), person.getName(), roleName(person.getRole()));
+    }
+
+    private static String roleName(Role role) {
+      return switch (role) {
+        case USER -> "customer";
+        case AGENT -> "agent";
+        case ADMIN -> "admin";
+      };
     }
   }
 
-  public record Viewer(String login, Member self, boolean demo, List<Member> people) {
+  public record Viewer(Member self, boolean demo, boolean needsEmail, List<Member> people) {
     public List<Long> customers() {
       if ("customer".equals(self.role())) return List.of(self.id());
       return people.stream()
@@ -54,6 +65,20 @@ public class SupportAccessService {
             : users.findByDemoAndActiveTrueOrderById(account.isDemo()).stream()
                 .map(Member::from)
                 .toList();
-    return new Viewer(account.getUsername(), Member.from(account), account.isDemo(), people);
+    return new Viewer(Member.from(account), account.isDemo(), account.getEmail() == null, people);
+  }
+
+  public List<TicketResponse> visibleTickets(Viewer viewer) {
+    return tickets.findVisibleTickets(viewer.customers()).stream()
+        .map(TicketResponse::from)
+        .toList();
+  }
+
+  /** Return the same 404 for archived, missing and inaccessible tickets. */
+  public long requireOwner(Viewer viewer, long ticketId) {
+    return tickets
+        .findRequesterId(ticketId)
+        .filter(viewer.customers()::contains)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
 }

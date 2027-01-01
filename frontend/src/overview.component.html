@@ -1,0 +1,111 @@
+<div class="spotlight">
+  <div>
+    <small class="deadline"><i aria-hidden="true"></i> Next SLA deadline</small>
+    <ng-container *ngIf="nextDue as next; else clearQueue">
+      <h2>{{ next.title }}</h2>
+      <p>
+        #{{ next.id }} · {{ label(next.priority) }} priority · Due
+        {{ next.slaDueAt | date: 'MMM d, HH:mm' }}
+      </p>
+      <button (click)="openTicket.emit(next)">
+        Review ticket <span aria-hidden="true">↗</span>
+      </button>
+    </ng-container>
+    <ng-template #clearQueue>
+      <h2>Queue cleared</h2>
+      <p>All tickets have been resolved or closed.</p>
+      <button (click)="showTickets.emit()">View tickets</button>
+    </ng-template>
+  </div>
+  <div class="orbit-field" aria-hidden="true">
+    <div class="scene">
+      <div class="scene-grid"></div>
+      <div class="core-orbit orbit-one"></div>
+      <div class="core-orbit orbit-two"></div>
+      <div class="core-cube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="floating-metric metric-a">
+        <span>ACTIVE</span><b>{{ active }}</b>
+      </div>
+      <div class="floating-metric metric-b">
+        <span>RESOLVED</span><b>{{ resolved }}</b>
+      </div>
+      <div class="scene-caption">SERVICE CONTROL CENTER</div>
+    </div>
+  </div>
+</div>
+<div class="stats">
+  <div class="panel">
+    <span class="stat-icon"
+      ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons['Tickets']" /></svg
+    ></span>
+    <small> Total tickets </small>
+    <b>
+      {{ tickets.length }}
+    </b>
+  </div>
+  <div class="panel">
+    <span class="stat-icon"
+      ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons['Active']" /></svg
+    ></span>
+    <small> Active tickets </small>
+    <b>
+      {{ active }}
+    </b>
+  </div>
+  <div class="panel">
+    <span class="stat-icon"
+      ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons['Resolved']" /></svg
+    ></span>
+    <small> Resolved / closed </small>
+    <b>
+      {{ resolved }}
+    </b>
+  </div>
+  <div class="panel">
+    <span class="stat-icon"
+      ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons['Deadline']" /></svg
+    ></span>
+    <small> SLA overdue </small>
+    <b>
+      {{ overdue }}
+    </b>
+  </div>
+</div>
+<div class="dashboardgrid">
+  <div class="panel">
+    <div class="toolbar">
+      <h2>Ticket pipeline</h2>
+    </div>
+    <div *ngFor="let status of statuses" class="metricrow" [attr.data-status]="status">
+      <span>
+        {{ label(status) }}
+      </span>
+      <div class="track">
+        <div [style.width.%]="tickets.length ? (100 * counts[status]) / tickets.length : 0"></div>
+      </div>
+      <strong>
+        {{ counts[status] }}
+      </strong>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>SLA queue</h2>
+    <small>Newest active tickets first</small>
+    <div *ngFor="let t of recentActive; first as newest" class="activity" [class.newest]="newest">
+      <div>
+        <small
+          ><b *ngIf="newest">Latest · </b>#{{ t.id }} · Due
+          {{ t.slaDueAt | date: 'MMM d, HH:mm' }}</small
+        >
+        <button class="link" (click)="openTicket.emit(t)">{{ t.title }}</button>
+        <small *ngIf="isStaff">{{ t.requester }} · {{ paymentLabel(t, charges) }}</small>
+      </div>
+      <span class="pill" [attr.data-priority]="t.priority">{{ label(t.priority) }}</span>
+    </div>
+    <p *ngIf="!nextDue">No active tickets.</p>
+  </div>
+</div>

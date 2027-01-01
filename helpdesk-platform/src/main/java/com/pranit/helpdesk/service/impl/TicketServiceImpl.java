@@ -67,13 +67,13 @@ public class TicketServiceImpl implements TicketService {
     }
 
     publish("TICKET_CREATED", ticket, requesterId);
-    return dto(ticket);
+    return TicketResponse.from(ticket);
   }
 
   @Override
   @Transactional(readOnly = true)
   public TicketResponse get(Long id) {
-    return dto(ticket(id));
+    return TicketResponse.from(ticket(id));
   }
 
   @Override
@@ -82,7 +82,7 @@ public class TicketServiceImpl implements TicketService {
     return (requesterId == null
             ? tickets.findByDuplicateOfIdIsNullOrderByCreatedAtDesc()
             : tickets.findByRequesterIdAndDuplicateOfIdIsNullOrderByCreatedAtDesc(requesterId))
-        .stream().map(this::dto).toList();
+        .stream().map(TicketResponse::from).toList();
   }
 
   @Override
@@ -98,7 +98,7 @@ public class TicketServiceImpl implements TicketService {
 
     ticket.assign(agent);
     publish("TICKET_ASSIGNED", ticket, actorId);
-    return dto(ticket);
+    return TicketResponse.from(ticket);
   }
 
   @Override
@@ -107,7 +107,7 @@ public class TicketServiceImpl implements TicketService {
     transition(ticket.getStatus(), request.getStatus());
     ticket.changeStatus(request.getStatus());
     publish("TICKET_" + request.getStatus(), ticket, actorId);
-    return dto(ticket);
+    return TicketResponse.from(ticket);
   }
 
   @Override
@@ -218,29 +218,11 @@ public class TicketServiceImpl implements TicketService {
     }
   }
 
-  private String identity(AppUser person) {
-    return person.getName();
-  }
-
-  private TicketResponse dto(Ticket ticket) {
-    return new TicketResponse(
-        ticket.getId(),
-        ticket.getTitle(),
-        ticket.getDescription(),
-        ticket.getPriority(),
-        ticket.getStatus(),
-        identity(ticket.getRequester()),
-        ticket.getAssignee() == null ? null : identity(ticket.getAssignee()),
-        ticket.getCreatedAt(),
-        ticket.getUpdatedAt(),
-        ticket.getSlaDueAt());
-  }
-
   private CommentResponse commentDto(TicketComment comment) {
     return new CommentResponse(
         comment.getId(),
         comment.getParentComment() == null ? null : comment.getParentComment().getId(),
-        identity(comment.getAuthor()),
+        comment.getAuthor().getName(),
         comment.getMessage(),
         comment.getCreatedAt());
   }

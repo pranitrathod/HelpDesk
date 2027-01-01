@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 
 public interface PaymentGatewayClient {
   PaymentGateway gateway();
+
   GatewayPaymentOrder createOrder(String merchantReference, BigDecimal amount, String currency);
+
   boolean verifyWebhook(String payload, String signature);
 }

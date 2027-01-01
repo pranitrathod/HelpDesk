@@ -3,8 +3,11 @@ package com.pranit.helpdesk.portfolio;
 import com.pranit.helpdesk.domain.AppUser;
 import com.pranit.helpdesk.domain.Role;
 import com.pranit.helpdesk.repository.UserRepository;
+import com.pranit.helpdesk.repository.UserRepository.DirectoryEntry;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.userdetails.User;
@@ -86,17 +89,9 @@ public class AccountService implements UserDetailsService {
         && password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
   }
 
-  public String publicEmail(DemoProfile profile) {
-    return users
-        .findByUsernameIgnoreCase(profile.name())
-        .filter(AppUser::isDemo)
-        .map(AppUser::getEmail)
-        .filter(email -> email.endsWith("@example.com"))
-        .orElse("");
-  }
-
-  public boolean needsEmail(String login) {
-    return account(login).getEmail() == null;
+  public Map<String, String> publicDemoAddresses() {
+    return users.findPublicDemoAddresses().stream()
+        .collect(Collectors.toMap(DirectoryEntry::getUsername, DirectoryEntry::getEmail));
   }
 
   @Transactional

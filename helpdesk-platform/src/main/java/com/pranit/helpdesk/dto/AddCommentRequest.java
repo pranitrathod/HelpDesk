@@ -10,7 +10,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class AddCommentRequest {
- 
+
   @NotBlank
   @Size(max = 2000)
   private String message;

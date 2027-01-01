@@ -13,11 +13,10 @@ import org.springframework.stereotype.Service;
 public class TicketAssistant {
   private final SupportEmbeddings embeddings;
 
-  public record Draft(
-      String category, String question, String suggestion, boolean modelAvailable) {}
+  public record Draft(String category, String question, String suggestion) {}
 
   public Priority priority(String title, String description) {
-    return Priority.valueOf(classifyPriority((title + " " + description).toLowerCase(Locale.ROOT)));
+    return classifyPriority((title + " " + description).toLowerCase(Locale.ROOT));
   }
 
   private record Intent(String category, String example, String request) {}
@@ -94,13 +93,13 @@ public class TicketAssistant {
           "Please verify the payment and confirm whether the order was created. If it was not,"
               + " please advise when I can expect a refund.";
     }
-    if ("CRITICAL".equals(classifyPriority(normalized))) {
+    if (classifyPriority(normalized) == Priority.CRITICAL) {
       question = "Describe the safety concern without attempting to reproduce it.";
       request = "Please escalate this safety concern for urgent review.";
     }
     // Preserve the customer's facts. Never invent troubleshooting or transaction details.
     String draft = ProfessionalDraft.write(text, request);
-    return new Draft(category, question, draft, embeddings.available());
+    return new Draft(category, question, draft);
   }
 
   String classifyCategory(String text) {
@@ -124,14 +123,14 @@ public class TicketAssistant {
     return embeddings.available() ? embeddings.route(text) : "General support";
   }
 
-  String classifyPriority(String text) {
+  Priority classifyPriority(String text) {
     if (containsAny(text, "fire|smoke|injury|electric shock")) {
-      return "CRITICAL";
+      return Priority.CRITICAL;
     }
     if (containsAny(text, "urgent|not working|not charging|refund|broken")) {
-      return "HIGH";
+      return Priority.HIGH;
     }
-    return "MEDIUM";
+    return Priority.MEDIUM;
   }
 
   private boolean containsAny(String text, String alternatives) {

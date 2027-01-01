@@ -32,18 +32,28 @@ public class JuspayPaymentGatewayClient implements PaymentGatewayClient {
               .post()
               .uri("/session")
               .contentType(MediaType.APPLICATION_JSON)
-              .headers(headers -> {
-                headers.setBasicAuth(properties.getApiKey(), "");
-                headers.set("x-merchantid", properties.getMerchantId());
-              })
-              .body(Map.of("order_id", merchantReference, "amount", amount.toPlainString(),
-                  "currency", currency, "customer_id", merchantReference))
+              .headers(
+                  headers -> {
+                    headers.setBasicAuth(properties.getApiKey(), "");
+                    headers.set("x-merchantid", properties.getMerchantId());
+                  })
+              .body(
+                  Map.of(
+                      "order_id",
+                      merchantReference,
+                      "amount",
+                      amount.toPlainString(),
+                      "currency",
+                      currency,
+                      "customer_id",
+                      merchantReference))
               .retrieve()
               .body(JsonNode.class);
       if (response == null || response.path("order_id").isMissingNode()) {
         throw new PaymentGatewayException("Juspay did not return an order id", null);
       }
-      return new GatewayPaymentOrder(response.path("order_id").asText(),
+      return new GatewayPaymentOrder(
+          response.path("order_id").asText(),
           response.path("id").asText(response.path("order_id").asText()));
     } catch (Exception exception) {
       throw new PaymentGatewayException("Unable to create a Juspay payment session", exception);

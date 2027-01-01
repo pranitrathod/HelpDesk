@@ -7,11 +7,15 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,6 +27,7 @@ public class TicketPayments {
   private final TicketRepository tickets;
   private final TicketJournal journal;
   private final JdbcTemplate jdbc;
+  private final NamedParameterJdbcTemplate namedJdbc;
 
   public enum Method {
     UPI,
@@ -48,24 +53,41 @@ public class TicketPayments {
       Instant paidAt,
       boolean hasProof) {}
 
+  private static final String CHARGES =
+      """
+      select c.ticket_id, c.reason, c.amount, c.reference_id, c.method, c.paid_at,
+             c.proof is not null as attached
+      from ticket_charges c join tickets t on t.id = c.ticket_id
+      where t.duplicate_of_id is null and t.requester_id = c.customer_id
+      """;
+
+  private static final RowMapper<Charge> TO_CHARGE =
+      (row, index) -> {
+        Timestamp paid = row.getTimestamp("paid_at");
+        return new Charge(
+            row.getLong("ticket_id"),
+            row.getString("reason"),
+            row.getBigDecimal("amount"),
+            row.getString("reference_id"),
+            row.getString("method"),
+            paid == null ? null : paid.toInstant(),
+            row.getBoolean("attached"));
+      };
+
   public List<Charge> charges(long customer) {
-    return jdbc.query(
-        """
-select ticket_id, reason, amount, reference_id, method, paid_at, proof is not null as attached
-from ticket_charges c where customer_id = ? and exists (select 1 from tickets t where t.id=c.ticket_id and t.duplicate_of_id is null) order by paid_at desc, ticket_id desc
-""",
-        (row, index) -> {
-          Timestamp paid = row.getTimestamp("paid_at");
-          return new Charge(
-              row.getLong("ticket_id"),
-              row.getString("reason"),
-              row.getBigDecimal("amount"),
-              row.getString("reference_id"),
-              row.getString("method"),
-              paid == null ? null : paid.toInstant(),
-              row.getBoolean("attached"));
-        },
-        customer);
+    return chargesForCustomers(List.of(customer));
+  }
+
+  public List<Charge> chargesForCustomers(List<Long> customers) {
+    if (customers.isEmpty()) return List.of();
+    return namedJdbc.query(
+        CHARGES
+            + """
+            and c.customer_id in (:customers)
+            order by c.paid_at desc, c.ticket_id desc
+            """,
+        Map.of("customers", customers),
+        TO_CHARGE);
   }
 
   private Ticket lock(long customer, long id) {
@@ -93,8 +115,9 @@ from ticket_charges c where customer_id = ? and exists (select 1 from tickets t 
   }
 
   public Charge find(long customer, long id) {
-    return charges(customer).stream()
-        .filter(c -> c.ticketId() == id)
+    return jdbc
+        .query(CHARGES + "and c.customer_id = ? and c.ticket_id = ?", TO_CHARGE, customer, id)
+        .stream()
         .findFirst()
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.CONFLICT, "No payment requested."));

@@ -10,11 +10,7 @@ public record ApiError(
     String message,
     Map<String, String> validationErrors) {
 
-  public ApiError(
-      int status,
-      String code,
-      String message,
-      Map<String, String> validationErrors) {
+  public ApiError(int status, String code, String message, Map<String, String> validationErrors) {
     this(Instant.now(), status, code, message, validationErrors);
   }
 }

@@ -43,7 +43,7 @@ export interface Bootstrap {
   name: string;
   agents: { id: number; name: string }[];
   charges: Charge[];
-  role: string;
+  role: Role;
   csrfToken: string;
   tickets: Ticket[];
   catalog: Catalog[];
@@ -59,21 +59,18 @@ export interface HistoryEntry {
 
 export interface Incident {
   customerCount: number;
-  similarity: number;
-  threshold: number;
   revision: string;
   reports: Ticket[];
   runbook: Article;
-  brief: { hypothesis: string; nextCheck: string; sources: string[]; mode: string };
-  decision: string;
+  brief: { hypothesis: string; nextCheck: string; sources: string[] };
+  decision: ReviewDecision | 'PROPOSED';
   finding: string;
-  cache: string;
 }
 
 export interface InvestigationBoard {
   incidents: Incident[];
   separate: Ticket[];
-  retrieval: string;
+  groupingAvailable: boolean;
 }
 
 export interface Charge {
@@ -84,4 +81,30 @@ export interface Charge {
   method: string | null;
   paidAt: string | null;
   hasProof: boolean;
+}
+
+export type Role = 'customer' | 'admin' | 'agent';
+export type ReviewDecision = 'ACCEPTED' | 'REJECTED';
+
+export interface Draft {
+  category: string;
+  question: string;
+  suggestion: string;
+}
+
+export interface Triage {
+  category: string;
+  priority: Priority;
+  suggestion: string;
+}
+
+export interface TicketInput {
+  title: string;
+  description: string;
+}
+
+export interface Checkout {
+  ticketId: number;
+  method: 'UPI' | 'CARD' | 'DECLINED_CARD';
+  quotedPrice: number;
 }

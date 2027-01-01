@@ -24,10 +24,8 @@ public class KnowledgeBaseController {
   private final KnowledgeBaseService knowledgeBaseService;
 
   @PostMapping("/articles")
-  public ResponseEntity<ArticleResponse> create(
-      @Valid @RequestBody CreateArticleRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(knowledgeBaseService.publish(request));
+  public ResponseEntity<ArticleResponse> create(@Valid @RequestBody CreateArticleRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(knowledgeBaseService.publish(request));
   }
 
   @GetMapping("/articles")

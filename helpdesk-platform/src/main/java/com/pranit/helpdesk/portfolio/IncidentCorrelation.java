@@ -51,8 +51,7 @@ final class IncidentCorrelation {
           && lower.matches(
               "(?s).*(missing|pending|no order|not received|no confirmation|cannot see|not"
                   + " confirmed|not visible|not showing|not placed|not created|spinning|never"
-                  + " appeared).*"))
-        return CHECKOUT;
+                  + " appeared).*")) return CHECKOUT;
       return OTHER;
     }
   }

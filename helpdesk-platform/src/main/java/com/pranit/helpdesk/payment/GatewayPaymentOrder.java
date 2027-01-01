@@ -12,6 +12,7 @@ public class GatewayPaymentOrder {
   public String getProviderOrderId() {
     return providerOrderId;
   }
+
   public String getCheckoutToken() {
     return checkoutToken;
   }

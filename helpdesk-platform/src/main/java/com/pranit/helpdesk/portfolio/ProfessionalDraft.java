@@ -20,17 +20,17 @@ final class ProfessionalDraft {
                   match ->
                       switch (match.group()) {
                         case "UPI",
-                                "ID",
-                                "PIN",
-                                "OTP",
-                                "INR",
-                                "USB",
-                                "PDF",
-                                "ATM",
-                                "SMS",
-                                "SIM",
-                                "TV",
-                                "LED" ->
+                            "ID",
+                            "PIN",
+                            "OTP",
+                            "INR",
+                            "USB",
+                            "PDF",
+                            "ATM",
+                            "SMS",
+                            "SIM",
+                            "TV",
+                            "LED" ->
                             match.group();
                         default -> match.group().toLowerCase(Locale.ROOT);
                       });

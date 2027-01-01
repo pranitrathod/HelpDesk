@@ -22,7 +22,7 @@ In Investigations, compare Kabir’s and Neha’s reports. Accept the group, sel
 
 1. Staff can investigate open tickets from their own workspace. The server checks distinct customer IDs, even if two names happen to match.
 2. The local Potion model embeds each title and description once per grouping pass. Reports are processed in timestamp and ticket ID order. A report joins the first compatible group only if every pair falls within 30 minutes and meets the cosine threshold.
-3. Missing checkout confirmations use 0.60, duplicate charges 0.75, refunds and declines 0.78, and other reports 0.82. Payment outcomes must match. These are heuristic cutoffs. The displayed minimum measures similarity, not the probability of a common cause.
+3. Missing checkout confirmations use 0.60, duplicate charges 0.75, refunds and declines 0.78, and other reports 0.82. Payment outcomes must match. The server uses these cutoffs as a heuristic. Staff see affected customers, report timing and a suggested next check.
 4. The board displays groups spanning at least two customers. If the model is offline, staff can still work on individual tickets. Reviews are versioned and shared resolutions require approval.
 
 This comparison runs on demand and can take quadratic time in a large workspace. For the hosted demo it avoids sending customer reports to an external AI service.
@@ -67,12 +67,31 @@ Paid tickets offer a downloadable PDF. Customers may attach one fictional receip
 
 The writing assistant combines local intent retrieval with English editing rules. Customers review the draft before applying it and can undo it. No external model key is needed. Copilot ranks published articles, falls back to category guidance below the similarity threshold and always prioritizes safety escalation for critical reports. This is retrieval, not generative chat. Without model files the basic portfolio profile falls back to rules.
 
+## Where to start in the code
+
+The hosted app uses the `portfolio` profile. Java packages below are under [com.pranit.helpdesk](helpdesk-platform/src/main/java/com/pranit/helpdesk).
+
+| Change | Start here |
+| --- | --- |
+| Role access and ticket visibility | `config/PortfolioConfiguration` checks roles. `portfolio/SupportAccessService` scopes queries to the signed-in account or staff workspace. |
+| Login and initial screen | `portfolio/AccountService` loads accounts. `controller/PortfolioController` returns the initial data and handles email setup. |
+| Tickets and replies | `controller/SupportTicketController` delegates to ticket services. `portfolio/TicketConversation` locks the ticket while appending a reply. |
+| Payments and receipts | `controller/TicketPaymentController` handles HTTP requests. `portfolio/TicketPayments` validates the amount and records the result. |
+| Incident review | `controller/InvestigationController` delegates grouping and resolution to `portfolio/InvestigationService`. `portfolio/IncidentReviewRepository` stores staff decisions. |
+| Website | [frontend/src](frontend/src) contains a component for each screen. `app.component.ts` coordinates navigation. `helpdesk-api.service.ts` handles HTTP and CSRF tokens. |
+
+The investigation response exposes `groupingAvailable`, report details and suggested actions. Model names, similarity scores and cache state stay on the server.
+
 ## Run locally
 
 For a disposable local H2 session, run `docker build -t helpdesk .` then `docker run --rm -p 127.0.0.1:8080:8080 helpdesk`. For the full stack set DB_PASSWORD in your shell to a unique local password, then run `docker compose up --build`. Open http://localhost:8080/login.
 
-The full stack runs the portfolio and mysql-stream profiles together. Ticket creation writes an outbox row in the same transaction. The relay sends only the ticket ID and deletes the row after Kafka acknowledges it. The consumer loads the report from MySQL and upserts one embedding per ticket. Delivery is at least once. The optional index remains scoped to the owner. Investigations compares the current workspace reports directly so indexing delays do not prevent matching.
+The full stack runs the portfolio and mysql-stream profiles together. Ticket creation writes an outbox row in the same transaction. The relay sends only the ticket ID and deletes the row after Kafka acknowledges it. The consumer loads the report from MySQL and upserts one embedding per ticket. Delivery is at least once. The optional index remains scoped to the owner. The investigation service compares the current workspace reports directly so indexing delays do not prevent matching.
 
 Run `mvn -f helpdesk-platform/pom.xml test` with JDK 17+. To include model checks, run `sh deploy/fetch-model.sh /tmp/hd-model` and export TEST_MODEL_PATH=/tmp/hd-model before running Maven.
+
+From `frontend`, run `npm ci`, `npm run format:check` and `npm run build`. For the role walkthrough, run `node tests/portfolio-browser.cjs` from the repository root with Playwright and Chrome installed and a fresh local app on port 8080. Set `CHROME_BIN` to use a specific Chromium executable.
+
+The [PostgreSQL integration test](tests/normalized-accounts.py) uses a separate local instance on port 8081. Follow its setup instructions with a disposable database. Both walkthroughs create records and resolve tickets.
 
 See [deployment notes](PORTFOLIO.md) for verification and limits.

@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Input, Output, EventEmitter, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { Charge, Ticket } from './models';
+import { HelpDeskApi } from './helpdesk-api.service';
+import { Charge, Checkout, Ticket } from './models';
 
 @Component({
   selector: 'app-payments',
@@ -16,9 +16,8 @@ export class PaymentsComponent implements OnInit {
   @Input({ required: true }) tickets!: Ticket[];
   @Input({ required: true }) charges!: Charge[];
   @Input() initialId?: number;
-  @Input({ required: true }) csrf!: string;
   @Output() paid = new EventEmitter<Charge>();
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(HelpDeskApi);
   charge?: Charge;
   receipt?: Charge;
   method: 'UPI' | 'CARD' = 'UPI';
@@ -96,16 +95,12 @@ export class PaymentsComponent implements OnInit {
     if (this.processing || !this.confirming || !this.charge) return;
     this.processing = true;
     try {
-      const checkout = {
+      const checkout: Checkout = {
         ticketId: this.charge.ticketId,
         quotedPrice: this.charge.amount,
         method: this.decline ? 'DECLINED_CARD' : this.method,
       };
-      this.receipt = await firstValueFrom(
-        this.http.post<Charge>('/api/demo/payments', checkout, {
-          headers: { 'X-CSRF-TOKEN': this.csrf },
-        }),
-      );
+      this.receipt = await this.api.pay(checkout);
       this.paid.emit(this.receipt);
       this.charge = this.pending.find((c) => c.ticketId !== this.receipt?.ticketId);
     } catch (error) {

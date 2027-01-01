@@ -5,6 +5,7 @@ import com.pranit.helpdesk.event.TicketEventPublisher;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -22,7 +23,7 @@ public class TicketJournal implements TicketEventPublisher {
 
   public record Entry(long id, String type, String actor, Instant occurredAt) {}
 
-  @org.springframework.beans.factory.annotation.Value("${helpdesk.investigations.outbox:false}")
+  @Value("${helpdesk.investigations.outbox:false}")
   private boolean outboxEnabled;
 
   @Override
@@ -31,24 +32,24 @@ public class TicketJournal implements TicketEventPublisher {
     if (outboxEnabled && "TICKET_CREATED".equals(event.getType())) {
       jdbc.update("insert into incident_outbox(ticket_id) values (?)", event.getTicketId());
     }
+    write(event.getTicketId(), event.getActorId(), event.getType(), event.getOccurredAt());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void record(long ticket, long actor, String event) {
+    write(ticket, actor, event, Instant.now());
+  }
+
+  private void write(long ticket, long actor, String event, Instant occurredAt) {
     jdbc.update(
         """
         insert into ticket_journal (ticket_id, actor_id, event_type, occurred_at)
         values (?, ?, ?, ?)
         """,
-        event.getTicketId(),
-        event.getActorId(),
-        event.getType(),
-        Timestamp.from(event.getOccurredAt()));
-  }
-
-  public void record(long ticket, long actor, String event) {
-    jdbc.update(
-        "insert into ticket_journal(ticket_id, actor_id, event_type, occurred_at) values (?,?,?,?)",
         ticket,
         actor,
         event,
-        Timestamp.from(Instant.now()));
+        Timestamp.from(occurredAt));
   }
 
   public List<Entry> list(long ticketId, long customerId) {

@@ -8,7 +8,13 @@ const assert = require("node:assert/strict");
       : { channel: "chrome" },
   );
   const page = await browser.newPage({ baseURL: "http://localhost:8080" });
-  page.on("pageerror", (error) => console.error(error.message));
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const internalLabels =
+    /spring[ -]?ai|embeddings?|cosine similarity|potion retrieval|pgvector|lowest pair similarity|required per pair/i;
+  async function checkLabels() {
+    assert.doesNotMatch(await page.locator("body").innerText(), internalLabels);
+  }
   page.on("response", (response) => {
     if (response.status() >= 400)
       console.log(response.status(), response.url());
@@ -22,7 +28,12 @@ const assert = require("node:assert/strict");
     assert.equal(await tab.locator("#username").inputValue(), name);
   }
   async function signIn(role) {
-    await chooseProfile(page, role === "Customer" ? "Asha Rao" : "Priya Nair");
+    const profiles = {
+      Customer: "Asha Rao",
+      Agent: "Riya Sen",
+      Admin: "Priya Nair",
+    };
+    await chooseProfile(page, profiles[role]);
     await button("Sign in").click();
     await page
       .locator('.identity[data-role="' + role.toLowerCase() + '"]')
@@ -39,6 +50,7 @@ const assert = require("node:assert/strict");
     );
   }
   async function capture(name) {
+    await checkLabels();
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       await page.screenshot({
@@ -56,7 +68,14 @@ const assert = require("node:assert/strict");
   try {
     await page.goto("/login");
     await capture("login");
+    await signIn("Agent");
+    await button("Investigations").click();
+    await page.getByText("2 customers", { exact: true }).waitFor();
+    await checkLabels();
+    await button("Sign out").click();
     await signIn("Customer");
+    assert.equal(await button("Investigations").count(), 0);
+    await checkLabels();
     await button("FAQ").click();
     await page.locator("summary").first().click();
     await capture("knowledge");
@@ -71,6 +90,8 @@ const assert = require("node:assert/strict");
       .fill("Keys no longer respond after charging.");
     assert.equal(await page.locator("[name=priority]").count(), 0);
     await button("✦ Improve with AI").click();
+    await button("Use suggestion").waitFor();
+    await checkLabels();
     await button("Use suggestion").click();
     assert.match(
       await page.locator("[name=description]").inputValue(),
@@ -120,18 +141,16 @@ const assert = require("node:assert/strict");
     assert.equal(await button("Payments").count(), 0);
     await button("Investigations").click();
     await page.getByText("2 customers", { exact: true }).waitFor();
-    const evidence = await page.locator(".match-evidence strong").allTextContents();
-    assert.ok(Number(evidence[1]) >= Number(evidence[2]));
-    console.log("Semantic group", evidence);
+    await page.getByText("2 open tickets", { exact: true }).waitFor();
+    await page.getByText("Reported within 30 minutes").waitFor();
+    await checkLabels();
+    console.log("Admin and agent reviewed the same group of two reports");
     await page
       .getByLabel("Investigation notes")
       .first()
       .fill("Check order confirmation");
     await button("Accept grouping").first().click();
-    await page
-      .getByText(/ACCEPTED/)
-      .first()
-      .waitFor();
+    await page.getByText("Accepted", { exact: true }).first().waitFor();
     await page
       .getByLabel("Investigation notes")
       .first()
@@ -194,6 +213,8 @@ const assert = require("node:assert/strict");
       .getByText(/Meera Joshi/)
       .first()
       .waitFor();
+    await page.getByText("Recommended next step").waitFor();
+    await checkLabels();
     await page.getByLabel("New status").selectOption("RESOLVED");
     await button("Update status").click();
     await page.getByText("Ticket updated.").waitFor();
@@ -225,7 +246,7 @@ const assert = require("node:assert/strict");
     await other.locator(".identity").waitFor();
     await other.getByRole("button", { name: "Tickets", exact: true }).click();
     await other.locator("tbody tr").first().waitFor();
-    await other.getByRole("button", {name:subject, exact:true}).waitFor();
+    await other.getByRole("button", { name: subject, exact: true }).waitFor();
     console.log("Separate browser sees the same ticket");
     await button("Sign out").click();
     await button("New here? Sign up").click();
@@ -244,11 +265,15 @@ const assert = require("node:assert/strict");
     await button("Tickets").click();
     assert.equal(await page.locator("tbody tr").count(), 0);
     await button("Sign out").click();
-    await page.getByLabel("Username or email address").fill(email.toUpperCase());
+    await page
+      .getByLabel("Username or email address")
+      .fill(email.toUpperCase());
     await page.locator("#password").fill("sampletest123");
     await button("Sign in").click();
     await page.locator('.identity[data-role="customer"]').waitFor();
     assert.match(await page.locator(".identity").innerText(), /Test Member/);
+    await checkLabels();
+    assert.deepEqual(pageErrors, []);
     console.log("Registration and email sign-in passed");
   } catch (e) {
     await page.screenshot({ path: "screens/failure.png", fullPage: true });

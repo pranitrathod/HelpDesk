@@ -34,8 +34,16 @@ public class RazorpayPaymentGatewayClient implements PaymentGatewayClient {
               .contentType(MediaType.APPLICATION_JSON)
               .headers(
                   headers -> headers.setBasicAuth(properties.getKeyId(), properties.getKeySecret()))
-              .body(Map.of("amount", amount.movePointRight(2).longValueExact(), "currency",
-                  currency, "receipt", merchantReference, "payment_capture", 1))
+              .body(
+                  Map.of(
+                      "amount",
+                      amount.movePointRight(2).longValueExact(),
+                      "currency",
+                      currency,
+                      "receipt",
+                      merchantReference,
+                      "payment_capture",
+                      1))
               .retrieve()
               .body(JsonNode.class);
       if (response == null || response.path("id").isMissingNode()) {
