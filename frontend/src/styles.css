@@ -701,3 +701,25 @@ nav button.current { background: linear-gradient(120deg,#3d4e8b,#29345b); box-sh
 .investigation small {display:block}
 .detail>p:first-of-type {white-space:pre-line;overflow-wrap:anywhere}
 .detail>p>strong {white-space:normal}
+
+.match-method {
+  margin: 18px 0 8px;
+  color: #525873;
+  font-size: .875rem;
+}
+.match-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #d6e6e3;
+  border-radius: 12px;
+  background: #f1faf7;
+  color: #12564d;
+}
+.match-evidence strong {
+  display: block;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.match-evidence span { font-size: .82rem; }

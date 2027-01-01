@@ -14,7 +14,7 @@ spring:
     password: ""
   sql:
     init:
-      schema-locations: classpath:portfolio-journal.sql
+      schema-locations: classpath:portfolio-journal.sql,classpath:workspace.sql
   jpa:
     defer-datasource-initialization: true
     hibernate:

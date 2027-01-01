@@ -1,15 +1,23 @@
 package com.pranit.helpdesk.portfolio;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 @Profile("portfolio")
-public class DemoAccounts extends InMemoryUserDetailsManager {
+public class DemoAccounts implements UserDetailsService {
   public record Account(String login, String name, String role) {}
 
   // Only the public sample directory contains autofill credentials.
@@ -29,42 +37,68 @@ public class DemoAccounts extends InMemoryUserDetailsManager {
           new DemoProfile("Anil Singh", "agent", "agent4"),
           new DemoProfile("Zoya Khan", "agent", "agent5"));
 
-  private final java.util.Map<String, Account> accounts =
-      new java.util.concurrent.ConcurrentHashMap<>();
-  private final org.springframework.security.crypto.password.PasswordEncoder encoder =
+  private final JdbcTemplate jdbc;
+  private final Map<String, UserDetails> samples = new HashMap<>();
+  private final PasswordEncoder encoder =
       PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
-  public DemoAccounts() {
-    for (DemoProfile profile : DIRECTORY) {
-      add(new Account(profile.name(), profile.name(), profile.role()), profile.password());
+  public DemoAccounts(JdbcTemplate jdbc) {
+    this.jdbc = jdbc;
+    for (var profile : DIRECTORY) {
+      samples.put(
+          profile.name().toLowerCase(Locale.ROOT),
+          User.withUsername(profile.name())
+              .password(encoder.encode(profile.password()))
+              .roles(profile.role().toUpperCase(Locale.ROOT))
+              .build());
     }
   }
 
-  private void add(Account account, String password) {
-    createUser(
-        User.withUsername(account.login())
-            .password(encoder.encode(password))
-            .roles(account.role().toUpperCase(java.util.Locale.ROOT))
-            .build());
-    accounts.put(account.login().toLowerCase(java.util.Locale.ROOT), account);
+  @Override
+  public UserDetails loadUserByUsername(String username) {
+    String login = username.toLowerCase(Locale.ROOT);
+    // Spring erases credentials on the authenticated principal after sign-in.
+    if (samples.containsKey(login)) return User.withUserDetails(samples.get(login)).build();
+    return jdbc
+        .queryForList(
+            "select password_hash from customer_accounts where login=?", String.class, login)
+        .stream()
+        .findFirst()
+        .map(hash -> User.withUsername(login).password(hash).roles("CUSTOMER").build())
+        .orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
   }
 
-  public synchronized boolean register(String login, String name, String password) {
-    if (accounts.size() >= 300
-        || accounts.containsKey(login)
+  public boolean register(String login, String name, String password) {
+    if (samples.containsKey(login)
         || login.matches("(?:agent|customer|admin)[0-9]*")
         || !login.matches("[a-z][a-z0-9._-]{3,23}")
         || !name.matches("[a-zA-Z][a-zA-Z .'-]{1,39}")
         || password.isBlank()
         || password.length() < 8
-        || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+        || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) return false;
+    try {
+      jdbc.update(
+          "insert into customer_accounts(login, display_name, password_hash) values (?,?,?)",
+          login,
+          name,
+          encoder.encode(password));
+      return true;
+    } catch (DuplicateKeyException taken) {
       return false;
     }
-    add(new Account(login, name, "customer"), password);
-    return true;
   }
 
   public Account account(String login) {
-    return accounts.get(login.toLowerCase(java.util.Locale.ROOT));
+    for (var profile : DIRECTORY) {
+      if (profile.name().equalsIgnoreCase(login))
+        return new Account(profile.name(), profile.name(), profile.role());
+    }
+    return jdbc
+        .queryForList(
+            "select display_name from customer_accounts where login=?", String.class, login)
+        .stream()
+        .findFirst()
+        .map(name -> new Account(login, name, "customer"))
+        .orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
   }
 }

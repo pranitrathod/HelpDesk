@@ -96,7 +96,7 @@ public class SupportEmbeddings {
     return result;
   }
 
-  private static double dot(float[] a, float[] b) {
+  static double dot(float[] a, float[] b) {
     double score = 0;
     for (int i = 0; i < WIDTH; i++) score += a[i] * b[i];
     return score;

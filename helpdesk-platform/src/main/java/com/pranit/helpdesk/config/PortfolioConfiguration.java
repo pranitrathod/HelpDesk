@@ -94,6 +94,16 @@ public class PortfolioConfiguration {
                     + " numbers or PINs.",
                 true));
       }
+      if (!articles.existsBySlugIgnoreCase("incident-review")) {
+        articles.save(
+            new KnowledgeArticle(
+                "incident-review",
+                "Check for a shared service issue",
+                "When multiple customers report a similar problem.",
+                "Compare the affected service, timing and error messages. Verify a shared cause"
+                    + " before resolving tickets together.",
+                true));
+      }
       if (!articles.existsBySlugIgnoreCase("payment-callbacks")) {
         articles.save(
             new KnowledgeArticle(

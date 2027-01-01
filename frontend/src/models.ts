@@ -57,6 +57,9 @@ export interface HistoryEntry {
 }
 
 export interface Incident {
+  customerCount: number;
+  similarity: number;
+  threshold: number;
   revision: string;
   reports: Ticket[];
   runbook: Article;

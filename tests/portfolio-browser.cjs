@@ -119,6 +119,10 @@ const assert = require("node:assert/strict");
     await openTicket("Admin");
     assert.equal(await button("Payments").count(), 0);
     await button("Investigations").click();
+    await page.getByText("2 customers", { exact: true }).waitFor();
+    const evidence = await page.locator(".match-evidence strong").allTextContents();
+    assert.ok(Number(evidence[1]) >= Number(evidence[2]));
+    console.log("Semantic group", evidence);
     await page
       .getByLabel("Investigation notes")
       .first()
@@ -226,11 +230,12 @@ const assert = require("node:assert/strict");
     await button("Sign out").click();
     await button("New here? Sign up").click();
     await page.locator("#name").fill("Test Member");
-    await page.locator("#username").fill("sampleuser");
+    const username = "test" + Date.now();
+    await page.locator("#username").fill(username);
     await page.locator("#password").fill("sampletest123");
     await button("Sign up").click();
     await page.getByText(/Account created/).waitFor();
-    await page.locator("#username").fill("sampleuser");
+    await page.locator("#username").fill(username);
     await page.locator("#password").fill("sampletest123");
     await button("Sign in").click();
     await page.locator('.identity[data-role="customer"]').waitFor();
