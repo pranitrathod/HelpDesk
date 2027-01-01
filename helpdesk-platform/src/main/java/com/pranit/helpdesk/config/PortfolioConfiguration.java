@@ -32,7 +32,10 @@ public class PortfolioConfiguration {
                         "/actuator/health")
                     .permitAll()
                     .requestMatchers(
-                        "/api/demo/payments", "/api/demo/payments/**", "/api/demo/draft")
+                        "/api/demo/payments",
+                        "/api/demo/payments/**",
+                        "/api/demo/draft",
+                        "/api/demo/account/email")
                     .hasRole("CUSTOMER")
                     .requestMatchers("/api/demo/intelligence", "/api/demo/intelligence/**")
                     .hasAnyRole("AGENT", "ADMIN")

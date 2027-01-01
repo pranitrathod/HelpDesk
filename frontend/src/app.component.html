@@ -65,6 +65,13 @@
     </p>
     <ng-container *ngIf="ready && !loading">
       <section *ngIf="page==='Overview'">
+        <form *ngIf="needsEmail" class="panel" (ngSubmit)="addEmail()" ngNativeValidate>
+          <h2>Add a sign-in email</h2>
+          <p>Your account was created with a username only. Add an email address to use either one.</p>
+          <label>Email address <input type="email" name="email" autocomplete="email" maxlength="254" [(ngModel)]="accountEmail" required /></label>
+          <label>Current password <input type="password" name="currentPassword" autocomplete="current-password" [(ngModel)]="currentPassword" required /></label>
+          <button class="primary" [disabled]="busy" type="submit">Save email</button>
+        </form>
         <div class="spotlight">
           <div>
             <small class="deadline"><i aria-hidden="true"></i> Next SLA deadline</small>

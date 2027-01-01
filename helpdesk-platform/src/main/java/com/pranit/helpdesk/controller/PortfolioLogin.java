@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,10 +22,16 @@ public class PortfolioLogin {
       HttpSession session,
       @RequestParam String username,
       @RequestParam String name,
+      @RequestParam String email,
       @RequestParam String password) {
-    boolean ok =
-        accounts.register(
-            username.trim().toLowerCase(java.util.Locale.ROOT), name.trim(), password);
+    boolean ok;
+    try {
+      ok =
+          accounts.register(
+              username.trim().toLowerCase(java.util.Locale.ROOT), name.trim(), password, email);
+    } catch (DataIntegrityViolationException duplicate) {
+      ok = false;
+    }
     session.setAttribute("registrationStatus", ok ? "created" : "invalid");
     return new org.springframework.web.servlet.view.RedirectView("/login");
   }
@@ -37,13 +44,22 @@ public class PortfolioLogin {
   @GetMapping(value = "/login", produces = "text/html;charset=UTF-8")
   public String login(
       HttpSession session, CsrfToken csrf, @RequestParam(required = false) String error) {
-    var directory = DemoAccounts.DIRECTORY.stream()
-        .map(profile -> """
-            <button type="button" class="profile" data-pass="%s" value="%s">
-              <span>%s</span><small>%s</small>
-            </button>
-            """.formatted(profile.password(), profile.name(), profile.name(), profile.role()))
-        .collect(java.util.stream.Collectors.joining());
+    var directory =
+        DemoAccounts.DIRECTORY.stream()
+            .map(
+                profile ->
+                    """
+                    <button type="button" class="profile" data-pass="%s" value="%s">
+                      <span>%s<small class="address">%s</small></span><small>%s</small>
+                    </button>
+                    """
+                        .formatted(
+                            profile.password(),
+                            profile.name(),
+                            profile.name(),
+                            profile.email(),
+                            profile.role()))
+            .collect(java.util.stream.Collectors.joining());
     Object result = session.getAttribute("registrationStatus");
     session.removeAttribute("registrationStatus");
     return page.replace("REGISTRATION_STATUS", result == null ? "" : result.toString())
@@ -53,6 +69,7 @@ public class PortfolioLogin {
             "LOGIN_ERROR",
             error == null
                 ? ""
-                : "<p role=\"alert\">Sign-in failed. Check the username and password.</p>");
+                : "<p role=\"alert\">Sign-in failed. Check your username or email address and"
+                      + " password.</p>");
   }
 }

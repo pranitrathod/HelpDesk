@@ -6,7 +6,7 @@ Can different customers be reporting the same incident? HelpDesk groups related 
 
 ## Try the hosted application
 
-Open Demo directory and select a full name to fill the sign-in form. The full name is the username. Sign out to switch roles in the same browser. Each browser gets its own demo workspace. Use fictional information only. Sign up creates a customer account. Public registration never grants a staff role.
+Open Demo directory and select a full name to fill the sign-in form. Sign in with the full name or the email shown beside it. For example, Priya Nair and priya.nair@example.com open the same admin profile in this browser. Sign out to switch roles in the same browser. Each browser gets its own demo workspace. Use fictional information only. New customers enter a unique username and email at signup. Existing customers without an email can add one on Overview using their current password. Addresses are sign-in identifiers and mailbox ownership is not verified. Public registration never grants a staff role.
 
 | Account | Walkthrough |
 | --- | --- |
@@ -44,7 +44,7 @@ ORDER BY t.id DESC
 LIMIT 10;
 ```
 
-Customer registrations use password hashes in `customer_accounts`. The `workspace_members` table connects logins to `app_users`. Inspect `tickets`, `ticket_journal`, `ticket_charges` and `incident_reviews` for workflow data. The browser holds a 30-day workspace cookie for sample accounts. Registered customers can sign in again on a different browser to see their own tickets. Restarting the app clears sessions but keeps database records.
+Customer registrations use password hashes in `customer_accounts`. The `registered_users` table links a username to its single `app_users` row, where the email is stored. Demo profiles have a shared sign-in alias and unique addresses with a plus tag for separate workspaces. An email selects a demo profile but never switches workspaces. The `workspace_members` table connects logins to `app_users`. Inspect `tickets`, `ticket_journal`, `ticket_charges` and `incident_reviews` for workflow data. The browser holds a 30-day workspace cookie for sample accounts. Registered customers can sign in again on a different browser to see their own tickets. Restarting the app clears sessions but keeps database records.
 
 ## Customer checkout
 

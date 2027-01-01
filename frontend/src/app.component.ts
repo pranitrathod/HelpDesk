@@ -223,12 +223,34 @@ export class AppComponent implements OnInit {
     void this.load();
   }
 
+  needsEmail = false;
+  accountEmail = '';
+  currentPassword = '';
+
+  async addEmail(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.error = '';
+    try {
+      const body = { email: this.accountEmail, password: this.currentPassword };
+      await firstValueFrom(this.http.post('/api/demo/account/email', body, {headers: this.headers()}));
+      this.needsEmail = false;
+      this.notice = 'Email saved. You can now sign in with your username or email address.';
+    } catch {
+      this.error = 'Check your current password and use an available email address.';
+    } finally {
+      this.currentPassword = '';
+      this.busy = false;
+    }
+  }
+
   async load(): Promise<void> {
     this.loading = true;
     this.error = '';
 
     try {
       const data = await firstValueFrom(this.http.get<Bootstrap>('/api/demo/bootstrap'));
+      this.needsEmail = data.needsEmail;
       this.role = data.role;
       this.displayName = data.name;
       this.agents = data.agents;

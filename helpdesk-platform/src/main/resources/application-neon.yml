@@ -1,7 +1,7 @@
 # Apply after the postgres profile. Use Hikari's small pool with Neon's direct endpoint.
 spring:
   datasource:
-    url: "jdbc:postgresql://${NEON_HOST}:5432/helpdesk?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
+    url: "jdbc:postgresql://${NEON_HOST}:5432/helpdesk?sslmode=verify-full&logServerErrorDetail=false&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
     username: ${NEON_USER}
     password: ${NEON_PASSWORD}
     hikari:

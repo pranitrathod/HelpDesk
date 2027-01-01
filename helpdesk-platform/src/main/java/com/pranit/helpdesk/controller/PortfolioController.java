@@ -2,6 +2,7 @@ package com.pranit.helpdesk.controller;
 
 import com.pranit.helpdesk.domain.*;
 import com.pranit.helpdesk.dto.*;
+import com.pranit.helpdesk.portfolio.DemoAccounts;
 import com.pranit.helpdesk.portfolio.InvestigationService;
 import com.pranit.helpdesk.portfolio.ReceiptPdf;
 import com.pranit.helpdesk.portfolio.TicketAssistant;
@@ -18,6 +19,7 @@ import jakarta.validation.constraints.Size;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -30,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Profile("portfolio")
 @RequiredArgsConstructor
 public class PortfolioController {
+  private final DemoAccounts accounts;
   private final TicketService tickets;
   private final WorkspaceService spaces;
   private final ServiceCatalogService catalog;
@@ -66,7 +69,23 @@ public class PortfolioController {
   record Report(
       @NotBlank @Size(max = 200) String title, @NotBlank @Size(max = 4000) String description) {}
 
+  record EmailSetup(
+      @NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 72) String password) {}
+
+  @PostMapping("/account/email")
+  public void addEmail(HttpSession session, @Valid @RequestBody EmailSetup request) {
+    var viewer = viewer(session);
+    try {
+      if (accounts.addMissingEmail(viewer.login(), request.email(), request.password())) return;
+    } catch (DataIntegrityViolationException duplicate) {
+      // Keep the same response for an unavailable address and an invalid password.
+    }
+    throw new ResponseStatusException(
+        HttpStatus.BAD_REQUEST, "Check the email address and current password.");
+  }
+
   record Bootstrap(
+      boolean needsEmail,
       String role,
       String name,
       String csrfToken,
@@ -165,6 +184,7 @@ public class PortfolioController {
             .flatMap(customer -> payments.charges(customer).stream())
             .toList();
     return new Bootstrap(
+        accounts.needsEmail(viewer.login()),
         viewer.self().role(),
         viewer.self().name(),
         csrf.getToken(),

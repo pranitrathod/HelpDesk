@@ -233,6 +233,14 @@
         text-transform: capitalize;
         font-weight: 500;
       }
+      .profile .address {
+        text-transform: none;
+        text-align: left;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+      }
+      .profile span { text-align: left; min-width: 0; }
+      .profile { gap: 8px; }
       .profile:focus-visible {
         outline-offset: -3px;
       }
@@ -312,17 +320,15 @@
           <div id="registration" hidden>
             <label for="name">Full name</label
             ><input id="name" name="name" maxlength="40" autocomplete="name" />
-            <small
-              >Use a fictional name and a unique demo password. This creates a
-              customer account.</small
-            >
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" maxlength="254" autocomplete="email" disabled />
           </div>
-          <label for="username">Username</label
+          <label for="username" id="identifier-label">Username or email address</label
           ><input
             id="username"
             name="username"
             autocomplete="username"
-            maxlength="24"
+            maxlength="254" autocapitalize="none" spellcheck="false"
             required
           />
           <label for="password">Password</label>
@@ -373,6 +379,10 @@
         get("#registration").hidden = !signup;
         get("#directory").hidden = signup;
         get("#name").required = signup;
+        get("#email").disabled = !signup;
+        get("#email").required = signup;
+        get("#identifier-label").textContent = signup ? "Username" : "Username or email address";
+        username.maxLength = signup ? 24 : 254;
         get("h1").textContent = get(".submit").textContent = signup
           ? "Sign up"
           : "Sign in";
@@ -396,8 +406,8 @@
         get("#feedback").hidden = false;
         get("#feedback").textContent =
           registration === "created"
-            ? "Account created. Sign in with your new credentials."
-            : "Unable to register. Use a different username, a name in English letters and a valid password.";
+            ? "Account created. Sign in with your username or email address."
+            : "Check your name, username, email and password. The username or email may already be taken.";
       }
     </script>
   </body>

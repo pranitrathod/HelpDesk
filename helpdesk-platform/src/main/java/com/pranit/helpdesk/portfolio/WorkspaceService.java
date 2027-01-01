@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class WorkspaceService {
   private final UserRepository users;
   private final DemoAccounts accounts;
+  private final AccountEmails emails;
   private final WorkspaceRepository repository;
   private final WorkspaceSeeder seeder;
 
@@ -54,8 +55,7 @@ public class WorkspaceService {
           default -> "Customer";
         };
     String name = person.name() + " (" + roleLabel + ")";
-    var row =
-        users.save(new AppUser(name, UUID.randomUUID() + "@example.invalid", "disabled", role));
+    var row = users.save(new AppUser(name, emails.newDemoEmail(person.name()), "disabled", role));
     return new Member(row.getId(), name, person.role());
   }
 
@@ -94,7 +94,8 @@ public class WorkspaceService {
               .toString());
     }
     if (registered && home == null) {
-      var member = create(account);
+      var member =
+          new Member(accounts.registeredId(account), account.name() + " (Customer)", "customer");
       repository.link(key, account.login(), member.id());
       repository.setHome(account.login(), key);
       people.put(account.login(), member);

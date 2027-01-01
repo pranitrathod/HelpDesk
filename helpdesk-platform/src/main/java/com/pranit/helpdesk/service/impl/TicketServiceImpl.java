@@ -219,7 +219,7 @@ public class TicketServiceImpl implements TicketService {
   }
 
   private String identity(AppUser person) {
-    return person.getEmail().endsWith("@example.invalid") ? person.getName() : person.getEmail();
+    return person.getName();
   }
 
   private TicketResponse dto(Ticket ticket) {

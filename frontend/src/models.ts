@@ -39,6 +39,7 @@ export interface Article {
 }
 
 export interface Bootstrap {
+  needsEmail: boolean;
   name: string;
   agents: { id: number; name: string }[];
   charges: Charge[];
