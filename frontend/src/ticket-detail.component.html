@@ -46,8 +46,8 @@
           (change)="uploadProof(proof, c)"
         />
         <small
-          >One fictional document, up to 10 pages. An attachment does not mark this ticket
-          paid.</small
+          >Upload one PDF of up to 10 pages. Hide sensitive details first. Uploading a receipt
+          leaves the payment status unchanged.</small
         >
       </label>
     </ng-container>
@@ -161,7 +161,7 @@
         [(ngModel)]="message"
         required
         maxlength="2000"
-        placeholder="Use fictional details only"
+        [placeholder]="commentPrompt"
       >
       </textarea>
     </label>

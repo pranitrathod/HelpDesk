@@ -46,6 +46,13 @@ export class TicketDetailComponent implements OnInit {
     return this.role === 'admin' || this.role === 'agent';
   }
 
+  get commentPrompt(): string {
+    if (this.replyTo !== null) return 'Write a reply…';
+    return this.isStaff
+      ? 'Share an update with the customer or ask for more details…'
+      : 'Add an update or ask the support team a question…';
+  }
+
   ngOnInit() {
     this.agentId =
       this.agents.find((agent) => agent.name === this.ticket.assignee)?.id ?? this.agents[0]?.id;

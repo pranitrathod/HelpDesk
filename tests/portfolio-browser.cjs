@@ -64,6 +64,12 @@ const assert = require("node:assert/strict");
       );
     }
   }
+  const conversation = page.locator('textarea[name="message"]');
+  const customerPrompt = "Add an update or ask the support team a question…";
+  const staffPrompt =
+    "Share an update with the customer or ask for more details…";
+  const update = "I tried a second USB port and the keys still do not respond.";
+  const reply = "Thanks for checking. We have arranged a replacement.";
   let ticketId;
   try {
     await page.goto("/login");
@@ -101,6 +107,13 @@ const assert = require("node:assert/strict");
     await page.getByText("Ticket created.").waitFor();
     ticketId = await page.locator(".detail .toolbar small").first().innerText();
     console.log("Customer created", ticketId);
+    assert.equal(
+      await conversation.getAttribute("placeholder"),
+      customerPrompt,
+    );
+    await conversation.fill(update);
+    await button("Post comment").click();
+    await page.getByText(update, { exact: true }).waitFor();
     await button("Overview").click();
     await page.locator(".activity.newest").getByText(subject).waitFor();
     await button("Payments").click();
@@ -191,6 +204,7 @@ const assert = require("node:assert/strict");
     await signIn("Admin");
     await button("Tickets").click();
     await button(subject).click();
+    assert.equal(await conversation.getAttribute("placeholder"), staffPrompt);
     await page.locator(".billing summary").click();
     await page.getByLabel("Reason").fill("Replacement shipping");
     await page.getByLabel("Amount (INR)").fill("89");
@@ -215,11 +229,28 @@ const assert = require("node:assert/strict");
       .waitFor();
     await page.getByText("Recommended next step").waitFor();
     await checkLabels();
+    assert.equal(await conversation.getAttribute("placeholder"), staffPrompt);
+    await page
+      .locator(".comment")
+      .filter({ hasText: update })
+      .getByRole("button", { name: "Reply" })
+      .click();
+    await page.getByPlaceholder("Write a reply…").waitFor();
+    await conversation.fill(reply);
+    await button("Post comment").click();
+    await page.getByText(reply, { exact: true }).waitFor();
+    assert.equal(await conversation.getAttribute("placeholder"), staffPrompt);
     await page.getByLabel("New status").selectOption("RESOLVED");
     await button("Update status").click();
     await page.getByText("Ticket updated.").waitFor();
     console.log("Agent resolved", ticketId);
     await openTicket("Customer");
+    await page.locator(".comment.reply").filter({ hasText: reply }).waitFor();
+    assert.equal(
+      await conversation.getAttribute("placeholder"),
+      customerPrompt,
+    );
+    console.log("Customer update and staff reply verified");
     await page
       .locator(".detail p")
       .filter({ hasText: /Status:\s*Resolved/ })

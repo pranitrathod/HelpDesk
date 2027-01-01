@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" role="img" aria-labelledby="title desc">
+  <title id="title">HelpDesk hosted architecture</title>
+  <desc id="desc">Angular runs in the browser. HTTPS requests reach one Spring Boot application in a Docker container on Render. The Java process uses a local text model and caches investigation summaries in Redis. It reads and writes persistent records in Neon PostgreSQL over TLS.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", "Liberation Sans", Arial, sans-serif; fill: #142d45; }
+      .title { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 18px; fill: #445f76; }
+      .label { font-size: 15px; font-weight: 700; letter-spacing: 1.7px; fill: #446079; }
+      .edge { font-size: 16px; font-weight: 600; fill: #3f5971; }
+      .white { fill: #ffffff; }
+      .light { fill: #d9e8fb; }
+      .icon { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .link { stroke: #48627c; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M1 1 7 4 1 7Z" fill="#48627c"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="580" rx="18" fill="#f8fafc"/>
+  <!-- Browser -->
+  <rect x="32" y="22" width="936" height="88" rx="13" fill="#ffffff" stroke="#c7d5e2" stroke-width="1.5"/>
+  <rect x="54" y="40" width="52" height="52" rx="13" fill="#e1f5f2"/>
+  <g class="icon" stroke="#007569" transform="translate(63 49)">
+    <rect x="1" y="3" width="32" height="27" rx="4"/>
+    <path d="M1 11H33 M7 7H8 M12 7H13 M17 7H18 M7 17H17 M7 23H25"/>
+  </g>
+  <text x="124" y="60" class="title">Angular 20</text>
+  <text x="124" y="86" class="copy">Browser application</text>
+  <path d="M445 42V90" stroke="#d4e1eb" stroke-width="2"/>
+  <text x="480" y="59" class="label">USER ROLES</text>
+  <text x="480" y="86" class="copy">Customer   ·   Agent   ·   Admin</text>
+
+  <!-- One Render deployment -->
+  <rect x="32" y="162" width="936" height="256" rx="18" fill="#eaf0f7" stroke="#a2b7cb" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="947" y="147" text-anchor="end" class="label">RENDER  /  DOCKER</text>
+  <path class="link" d="M275 110V184"/>
+  <text x="294" y="144" class="edge">HTTPS   ·   /api/demo/*</text>
+
+  <rect x="54" y="187" width="485" height="206" rx="14" fill="#183858"/>
+  <text x="80" y="227" class="title white">Spring Boot 3.4</text>
+  <text x="512" y="225" text-anchor="end" class="label light">JAVA 17</text>
+  <text x="80" y="258" class="copy light">Sessions, role checks and ticket access</text>
+  <path d="M80 276H513" stroke="#42617f"/>
+  <g fill="#62d8c6">
+    <circle cx="85" cy="302" r="4"/><circle cx="85" cy="332" r="4"/><circle cx="85" cy="362" r="4"/>
+  </g>
+  <text x="101" y="308" class="copy white">Tickets, replies and SLA deadlines</text>
+  <text x="101" y="338" class="copy white">Incident review and group resolution</text>
+  <text x="101" y="368" class="copy white">Simulated checkout and PDF receipts</text>
+
+  <!-- Local dependencies -->
+  <path class="link" d="M539 234H621"/>
+  <rect x="624" y="187" width="322" height="94" rx="12" fill="#fff" stroke="#c0cfe0"/>
+  <g class="icon" stroke="#684ca6" transform="translate(645 217)">
+    <circle cx="6" cy="6" r="5"/><circle cx="27" cy="17" r="5"/><circle cx="6" cy="28" r="5"/>
+    <path d="M11 8L22 14 M11 26L22 20 M6 11V23"/>
+  </g>
+  <text x="697" y="227" class="title">Local text model</text>
+  <text x="697" y="254" class="copy">Ticket and FAQ matching</text>
+  <path class="link" d="M539 346H621"/>
+  <rect x="624" y="299" width="322" height="94" rx="12" fill="#fff" stroke="#c0cfe0"/>
+  <g class="icon" stroke="#ba542d" transform="translate(645 328)">
+    <path d="M1 9L17 1 33 9 17 17Z M1 17L17 25 33 17 M1 25L17 33 33 25"/>
+  </g>
+  <text x="697" y="339" class="title">Redis</text>
+  <text x="697" y="366" class="copy">Briefs cached for 15 min</text>
+
+  <!-- Durable storage -->
+  <path class="link" d="M275 393V466"/>
+  <text x="294" y="449" class="edge">SQL over TLS</text>
+  <rect x="32" y="469" width="936" height="89" rx="13" fill="#e7f6f3" stroke="#8ccdc3" stroke-width="1.5"/>
+  <g class="icon" stroke="#087a6c" transform="translate(61 492)">
+    <ellipse cx="18" cy="8" rx="17" ry="7"/>
+    <path d="M1 8V34C1 43 35 43 35 34V8 M1 21C1 30 35 30 35 21"/>
+  </g>
+  <text x="124" y="507" class="title">Neon PostgreSQL</text>
+  <text x="124" y="534" class="copy">Accounts, tickets, conversations, incident decisions and payment records</text>
+</svg>

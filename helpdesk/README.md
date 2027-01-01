@@ -1,23 +1,5 @@
-# HelpDesk Management Platform
+# HelpDesk · Earlier Java module
 
-HelpDesk Management Platform built using Spring Boot and modern backend engineering practices. The platform enables secure ticket lifecycle management while leveraging event-driven architecture, containerization, automated deployments, and cloud-native hosting.
+This directory contains the earlier Java 21 implementation. The current Docker image builds the [Spring Boot backend](../helpdesk-platform/README.md) and [Angular client](../frontend/README.md) in the adjacent directories.
 
-## Architecture
-
-Frontend Client
-
-JWT Authentication & Authorization
-
-Spring Boot REST APIs
-
-Service Layer
-
-MySQL Database
-
-Event Processing: Service Layer
-
-Apache Kafka
-
-Notification & Workflow Consumers
-
-Deployment: Docker Containers ↓ CI/CD Pipeline ↓ Microsoft Azure
+Use the [project README](../README.md) for the hosted architecture, repository clone command and local startup instructions. The Maven wrapper in this directory belongs to this module.

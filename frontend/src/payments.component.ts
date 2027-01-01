@@ -61,7 +61,7 @@ export class PaymentsComponent implements OnInit {
     if (this.method === 'UPI') {
       const id = this.upi.trim();
       if (!/^[a-z0-9][a-z0-9._-]{1,48}@test$/i.test(id)) {
-        this.error = 'Use a fictional UPI ID ending in @test, such as asha@test.';
+        this.error = 'Enter a test UPI ID ending in @test, such as asha@test.';
         return;
       }
       this.masked = id[0] + '•••@test';
