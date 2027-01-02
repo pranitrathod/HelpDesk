@@ -25,13 +25,14 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
       throw new ConflictException("An article already uses slug " + request.getSlug());
     }
 
-    return response(repository.save(
-        new KnowledgeArticle(
-            request.getSlug(),
-            request.getTitle(),
-            request.getSummary(),
-            request.getContent(),
-            request.isPublished())));
+    return response(
+        repository.save(
+            new KnowledgeArticle(
+                request.getSlug(),
+                request.getTitle(),
+                request.getSummary(),
+                request.getContent(),
+                request.isPublished())));
   }
 
   @Override
@@ -56,7 +57,8 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
   }
 
   private KnowledgeArticle article(String slug) {
-    return repository.findBySlugAndPublishedTrue(slug)
+    return repository
+        .findBySlugAndPublishedTrue(slug)
         .orElseThrow(() -> new ResourceNotFoundException("Published article", slug));
   }
 

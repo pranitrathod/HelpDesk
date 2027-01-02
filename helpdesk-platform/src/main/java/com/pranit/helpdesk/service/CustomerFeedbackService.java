@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface CustomerFeedbackService {
   FeedbackResponse submit(Long customerId, SubmitFeedbackRequest request);
+
   List<FeedbackResponse> findForTicket(Long ticketId);
 }

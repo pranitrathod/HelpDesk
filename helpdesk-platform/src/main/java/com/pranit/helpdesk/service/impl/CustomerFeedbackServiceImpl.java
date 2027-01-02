@@ -24,20 +24,16 @@ public class CustomerFeedbackServiceImpl implements CustomerFeedbackService {
       throw new ConflictException("Feedback has already been submitted for this ticket");
     }
 
-    return response(repository.save(
-        new CustomerFeedback(
-            request.getTicketId(),
-            customerId,
-            request.getRating(),
-            request.getComment())));
+    return response(
+        repository.save(
+            new CustomerFeedback(
+                request.getTicketId(), customerId, request.getRating(), request.getComment())));
   }
 
   @Override
   @Transactional(readOnly = true)
   public List<FeedbackResponse> findForTicket(Long ticketId) {
-    return repository.findByTicketId(ticketId).stream()
-        .map(this::response)
-        .toList();
+    return repository.findByTicketId(ticketId).stream().map(this::response).toList();
   }
 
   private FeedbackResponse response(CustomerFeedback feedback) {

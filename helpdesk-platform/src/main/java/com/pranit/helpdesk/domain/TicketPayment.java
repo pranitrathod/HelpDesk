@@ -47,8 +47,7 @@ public class TicketPayment {
   @Column(nullable = false, updatable = false)
   private Instant createdAt = Instant.now();
 
-  public TicketPayment(
-      Ticket ticket, BigDecimal amount, String currency, String reference) {
+  public TicketPayment(Ticket ticket, BigDecimal amount, String currency, String reference) {
     this.ticket = ticket;
     this.amount = amount;
     this.currency = currency;

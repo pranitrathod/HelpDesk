@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  max-width: 1020px;
+  overflow-wrap: anywhere;
+}
+.checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(275px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.panel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+}
+fieldset {
+  border: none;
+  margin: 22px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+legend,
+label {
+  font-weight: 600;
+}
+select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  text-overflow: ellipsis;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  border: 1px solid #dce0ed;
+  margin-top: 10px;
+  padding: 12px;
+  cursor: pointer;
+}
+input {
+  accent-color: #5344bd;
+  width: 18px;
+  height: 18px;
+}
+.chosen {
+  border-color: #6151ce;
+  background: #f2efff;
+}
+small {
+  display: block;
+  color: #59637a;
+  font-weight: 400;
+}
+.summary strong,
+.receipt strong {
+  display: block;
+  font-size: 25px;
+  letter-spacing: -1px;
+  margin: 20px 0;
+  border-top: 1px dashed #ccd0df;
+  padding-top: 16px;
+}
+.summary button {
+  width: 100%;
+}
+.history-list {
+  margin-top: 20px;
+}
+.history-list div {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid #dce0ed;
+}
+.history-list span {
+  margin-right: auto;
+}
+.receipt {
+  max-width: 550px;
+  margin: 24px auto;
+  text-align: center;
+  border-top: 5px solid #178164;
+}
+.receipt h2 {
+  color: #147358;
+  margin: 18px 0;
+}
+.receipt button {
+  margin: 5px;
+}
+@media (max-width: 830px) {
+  .checkout {
+    grid-template-columns: 1fr;
+  }
+}
+.fields label {
+  display: grid;
+  gap: 6px;
+  margin: 15px 0 6px;
+  min-width: 0;
+}
+.fields input {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.summary p {
+  margin-top: 14px;
+}
+.download {
+  display: inline-block;
+  margin: 10px;
+  font-weight: 650;
+}

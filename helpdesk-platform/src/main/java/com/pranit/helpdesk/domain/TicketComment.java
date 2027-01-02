@@ -48,8 +48,7 @@ public class TicketComment {
     this.message = message;
   }
 
-  public TicketComment(
-      Ticket ticket, AppUser author, TicketComment parentComment, String message) {
+  public TicketComment(Ticket ticket, AppUser author, TicketComment parentComment, String message) {
     this.ticket = ticket;
     this.author = author;
     this.parentComment = parentComment;

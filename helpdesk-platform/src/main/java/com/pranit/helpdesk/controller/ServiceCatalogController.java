@@ -27,8 +27,7 @@ public class ServiceCatalogController {
   @PostMapping
   public ResponseEntity<CatalogItemResponse> create(
       @Valid @RequestBody CreateCatalogItemRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(serviceCatalogService.create(request));
+    return ResponseEntity.status(HttpStatus.CREATED).body(serviceCatalogService.create(request));
   }
 
   @GetMapping

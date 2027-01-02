@@ -6,7 +6,10 @@ import java.util.List;
 
 public interface KnowledgeBaseService {
   ArticleResponse publish(CreateArticleRequest request);
+
   List<ArticleResponse> listPublished();
+
   ArticleResponse getPublished(String slug);
+
   ArticleResponse markHelpful(String slug);
 }

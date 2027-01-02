@@ -1,7 +1,7 @@
 name: Portfolio Docker smoke test
 on:
   push:
-    branches: ['main', 'portfolio/angular-demo', 'upgrade/3d-reliability']
+    branches: ['main', 'portfolio/angular-demo']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -18,11 +18,7 @@ jobs:
           java-version: "17"
           cache: maven
           cache-dependency-path: helpdesk-platform/pom.xml
-      - name: Verify pinned triage model
-        run: sh deploy/fetch-model.sh "$RUNNER_TEMP/potion"
       - name: Backend integration tests
-        env:
-          TEST_MODEL_PATH: ${{ runner.temp }}/potion
         run: mvn -B -f helpdesk-platform/pom.xml test
       - name: Build frontend and backend
         run: docker build -t helpdesk-portfolio:test .
@@ -37,16 +33,23 @@ jobs:
           curl -fsS -c cookies.txt "$base/login" > login.html
           token=$(sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' login.html)
           test -n "$token"
-          curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=customer" --data-urlencode "password=customer" --data-urlencode "_csrf=$token" "$base/login"
+          curl -fsS -b cookies.txt -c cookies.txt --data-urlencode "username=Asha Rao" --data-urlencode "password=customer" --data-urlencode "_csrf=$token" "$base/login"
           curl -fsS -b cookies.txt "$base/" | grep -q 'app-root'
           curl -fsS -b cookies.txt "$base/api/demo/bootstrap" > bootstrap.json
           jq -e '.role == "customer"' bootstrap.json
           jq -e '.tickets | length >= 3' bootstrap.json
           csrf=$(jq -r '.csrfToken' bootstrap.json)
-          curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' http://localhost:8080/api/demo/tickets > ticket.json
-          jq -e '.status == "OPEN" and .priority == "HIGH"' ticket.json
+          # A neutral report should keep the default priority even when the client supplies HIGH.
+          create_ticket() {
+            curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" \
+              -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' \
+              -d '{"title":"Keyboard setup","description":"Which layout is supported?","priority":"HIGH"}' \
+              "$base/api/demo/tickets"
+          }
+          create_ticket > ticket.json
+          jq -e '.status == "OPEN" and .priority == "MEDIUM"' ticket.json
           id=$(jq -r '.id' ticket.json)
-          retry=$(curl -fsS -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -H 'Idempotency-Key: smoke-test' -d '{"title":"Smoke test","description":"Fictional device issue","priority":"HIGH"}' "$base/api/demo/tickets" | jq -r '.id')
+          retry=$(create_ticket | jq -r '.id')
           test "$retry" = "$id"
           code=$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt -H "X-CSRF-TOKEN: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"IN_PROGRESS"}' "$base/api/demo/tickets/$id/status")
           test "$code" = 403
@@ -56,10 +59,10 @@ jobs:
           mkdir -p screens
           npm install --no-save --ignore-scripts playwright@1.55.1
           node tests/portfolio-browser.cjs
-      - name: Save role screenshots
+      - name: Save browser checks
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: helpdesk-screens
+          name: handoff-screens
           path: screens/*.png
           retention-days: 3

@@ -4,183 +4,121 @@
       <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
       <span>HelpDesk</span>
     </div>
-    <div class="navlabel">
-      WORKSPACE
-    </div>
+    <div class="navlabel">WORKSPACE</div>
     <nav>
-      <button *ngFor="let n of visibleNav" (click)="navigate(n)" [class.current]="page===n" [attr.aria-current]="page === n ? 'page' : null">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[n]"/></svg>
-        {{n}}
+      <button
+        *ngFor="let n of visibleNav"
+        (click)="navigate(n)"
+        [class.current]="page === n"
+        [attr.aria-current]="page === n ? 'page' : null"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[n]" /></svg>
+        {{ n }}
       </button>
     </nav>
-    <div class="sidefoot" *ngIf="isStaff">
-      <strong>
-        Portfolio project
-      </strong>
-      <span>
-        Java · Spring Boot · Angular
-      </span>
-      <a href="https://github.com/pranitrathod/HelpDesk" target="_blank" rel="noopener">
-        View source ↗
-      </a>
-    </div>
   </aside>
   <main>
     <header>
       <div>
-        <div class="eyebrow">
-          Workspace <span>/</span> {{page}}
-        </div>
+        <div class="eyebrow">Workspace <span>/</span> {{ page }}</div>
         <h1>
-          {{page === 'Overview' ? (role === 'customer' ? 'My support overview' : 'Operations overview') : page}}
+          {{
+            page === 'Overview'
+              ? role === 'customer'
+                ? 'My support overview'
+                : 'Operations overview'
+              : page
+          }}
         </h1>
       </div>
       <span class="identity" *ngIf="ready" [attr.data-role]="role">
         <svg class="portrait" viewBox="0 0 48 48" aria-hidden="true">
-          <circle cx="24" cy="24" r="24" fill="currentColor"/>
-          <path d="M6 46Q8 32 24 32T42 46" fill="#fff"/>
-          <path d="M20 28v7q4 6 8 0v-7" fill="#d98b60"/>
-          <rect x="14" y="10" width="20" height="22" rx="10" fill="#ffbf90"/>
+          <circle cx="24" cy="24" r="24" fill="currentColor" />
+          <path d="M6 46Q8 32 24 32T42 46" fill="#fff" />
+          <path d="M20 28v7q4 6 8 0v-7" fill="#d98b60" />
+          <rect x="14" y="10" width="20" height="22" rx="10" fill="#ffbf90" />
           <g fill="#22223f">
-            <path *ngIf="role==='customer'" d="M13 22Q8 5 24 6Q39 6 35 23L31 14Q26 19 17 16Z"/>
-            <path *ngIf="isStaff" d="M13 22Q9 7 24 6Q39 6 35 22L31 14Q24 16 19 12Z"/>
-            <circle cx="20" cy="21" r="1.1"/><circle cx="28" cy="21" r="1.1"/>
+            <path *ngIf="role === 'customer'" d="M13 22Q8 5 24 6Q39 6 35 23L31 14Q26 19 17 16Z" />
+            <path *ngIf="isStaff" d="M13 22Q9 7 24 6Q39 6 35 22L31 14Q24 16 19 12Z" />
+            <circle cx="20" cy="21" r="1.1" />
+            <circle cx="28" cy="21" r="1.1" />
           </g>
           <g fill="none" stroke="#252443" stroke-width="1.5" stroke-linecap="round">
-            <path d="M21 26q3 3 6 0"/>
-            <path *ngIf="role==='admin'" d="M15 19h8v3q-4 5-8 0zM25 19h8v3q-4 5-8 0zM23 20h2"/>
-            <path *ngIf="role==='agent'" d="M10 22V19a14 14 0 0 1 28 0v5q0 6-10 6M10 20v5M38 20v5" stroke-width="3"/>
+            <path d="M21 26q3 3 6 0" />
+            <path *ngIf="role === 'admin'" d="M15 19h8v3q-4 5-8 0zM25 19h8v3q-4 5-8 0zM23 20h2" />
+            <path
+              *ngIf="role === 'agent'"
+              d="M10 22V19a14 14 0 0 1 28 0v5q0 6-10 6M10 20v5M38 20v5"
+              stroke-width="3"
+            />
           </g>
         </svg>
-        {{role === 'agent' ? 'Support agent' : (role | titlecase)}}
+        {{ displayName }}
       </span>
-      <a href="/logout">Sign out</a>
-      <button *ngIf="role === 'customer'" class="primary" (click)="navigate('New ticket')" [disabled]="!ready">
+      <form *ngIf="ready" method="post" action="/logout" ngNoForm class="signout">
+        <input type="hidden" name="_csrf" [value]="csrf" />
+        <button type="submit">Sign out</button>
+      </form>
+      <button
+        *ngIf="role === 'customer'"
+        class="primary"
+        (click)="navigate('New ticket')"
+        [disabled]="!ready"
+      >
         + New ticket
       </button>
     </header>
-    <p *ngIf="loading" role="status" class="panel">
-      Connecting to the backend…
-    </p>
+    <p *ngIf="loading" role="status" class="panel">Loading your workspace…</p>
     <div *ngIf="error" role="alert" class="error">
-      {{error}}
-      <button *ngIf="!ready" (click)="load()">
-        Retry
-      </button>
+      {{ error }}
+      <button *ngIf="!ready" (click)="load()">Retry</button>
     </div>
     <p *ngIf="notice" role="status" class="notice">
-      {{notice}}
+      {{ notice }}
     </p>
     <ng-container *ngIf="ready && !loading">
-      <section *ngIf="page==='Overview'">
-        <div class="spotlight">
-          <div>
-            <small class="deadline"><i aria-hidden="true"></i> Next SLA deadline</small>
-            <ng-container *ngIf="deadlineQueue[0] as next; else clearQueue">
-              <h2>{{next.title}}</h2>
-              <p>#{{next.id}} · {{label(next.priority)}} priority · Due {{next.slaDueAt | date:'MMM d, HH:mm'}}</p>
-              <button (click)="select(next)">Review ticket <span aria-hidden="true">↗</span></button>
-            </ng-container>
-            <ng-template #clearQueue>
-              <h2>Queue cleared</h2>
-              <p>All tickets have been resolved or closed.</p>
-              <button (click)="navigate('Tickets')">View tickets</button>
-            </ng-template>
-          </div>
-          <div class="orbit-field" aria-hidden="true">
-            <div class="scene">
-              <div class="scene-grid"></div>
-              <div class="core-orbit orbit-one"></div><div class="core-orbit orbit-two"></div>
-              <div class="core-cube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="floating-metric metric-a"><span>ACTIVE</span><b>{{active}}</b></div>
-              <div class="floating-metric metric-b"><span>RESOLVED</span><b>{{resolved}}</b></div>
-              <div class="scene-caption">SERVICE CONTROL CENTER</div>
-            </div>
-          </div>
-        </div>
-        <div class="stats">
-          <div class="panel">
-            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Tickets']"/></svg></span>
-            <small>
-              Total tickets
-            </small>
-            <b>
-              {{tickets.length}}
-            </b>
-          </div>
-          <div class="panel">
-            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Active']"/></svg></span>
-            <small>
-              Active tickets
-            </small>
-            <b>
-              {{active}}
-            </b>
-          </div>
-          <div class="panel">
-            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Resolved']"/></svg></span>
-            <small>
-              Resolved / closed
-            </small>
-            <b>
-              {{resolved}}
-            </b>
-          </div>
-          <div class="panel">
-            <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['Deadline']"/></svg></span>
-            <small>
-              SLA overdue
-            </small>
-            <b>
-              {{overdue}}
-            </b>
-          </div>
-        </div>
-        <div class="dashboardgrid">
-          <div class="panel">
-            <div class="toolbar">
-              <h2>
-                Ticket pipeline
-              </h2>
-            </div>
-            <div *ngFor="let status of statuses" class="metricrow" [attr.data-status]="status">
-              <span>
-                {{label(status)}}
-              </span>
-              <div class="track">
-                <div [style.width.%]="statusShare(status)">
-                </div>
-              </div>
-              <strong>
-                {{statusCount(status)}}
-              </strong>
-            </div>
-          </div>
-          <div class="panel">
-            <h2>
-              SLA queue
-            </h2>
-            <small>Active tickets by earliest deadline</small>
-            <div *ngFor="let t of deadlineQueue" class="activity">
-              <div>
-                <small>#{{t.id}} · Due {{t.slaDueAt | date:'MMM d, HH:mm'}}</small>
-                <button class="link" (click)="select(t)">{{t.title}}</button>
-              </div>
-              <span class="pill" [attr.data-priority]="t.priority">{{label(t.priority)}}</span>
-            </div>
-            <p *ngIf="!deadlineQueue.length">No active tickets.</p>
-          </div>
-        </div>
+      <section *ngIf="page === 'Overview'">
+        <form *ngIf="needsEmail" class="panel" (ngSubmit)="addEmail()" ngNativeValidate>
+          <h2>Add a sign-in email</h2>
+          <p>
+            Your account was created with a username only. Add an email address to use either one.
+          </p>
+          <label
+            >Email address
+            <input
+              type="email"
+              name="email"
+              autocomplete="email"
+              maxlength="254"
+              [(ngModel)]="accountEmail"
+              required
+          /></label>
+          <label
+            >Current password
+            <input
+              type="password"
+              name="currentPassword"
+              autocomplete="current-password"
+              [(ngModel)]="currentPassword"
+              required
+          /></label>
+          <button class="primary" [disabled]="busy" type="submit">Save email</button>
+        </form>
+        <app-overview
+          [tickets]="tickets"
+          [isStaff]="isStaff"
+          [charges]="charges"
+          (openTicket)="select($event)"
+          (showTickets)="navigate('Tickets')"
+        ></app-overview>
       </section>
-      <section *ngIf="page==='Tickets' && !selected" class="panel">
+      <section *ngIf="page === 'Tickets' && !selected" class="panel">
         <div class="toolbar">
-          <input aria-label="Search tickets" placeholder="Search tickets…" [(ngModel)]="query">
+          <input aria-label="Search tickets" placeholder="Search tickets…" [(ngModel)]="query" />
           <select aria-label="Filter status" [(ngModel)]="filter">
-            <option value="ALL">
-              All statuses
-            </option>
+            <option value="ALL">All statuses</option>
             <option *ngFor="let s of statuses" [value]="s">
-              {{label(s)}}
+              {{ label(s) }}
             </option>
           </select>
         </div>
@@ -188,311 +126,112 @@
           <table>
             <thead>
               <tr>
-                <th>
-                  Ticket
-                </th>
-                <th>
-                  Priority
-                </th>
-                <th>
-                  Status
-                </th>
-                <th>
-                  SLA deadline
-                </th>
+                <th>Ticket</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>SLA deadline</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let t of visible">
                 <td>
-                  <small>
-                    #{{t.id}}
-                  </small>
+                  <small> #{{ t.id }} </small>
                   <button class="link" (click)="select(t)">
-                    {{t.title}}
+                    {{ t.title }}
                   </button>
+                  <small *ngIf="isStaff">Raised by {{ t.requester }}</small>
+                  <small [class.settled]="isPaid(t.id)">{{ paymentLabel(t, charges) }}</small>
                 </td>
                 <td>
                   <span class="pill" [attr.data-priority]="t.priority">
-                    {{label(t.priority)}}
+                    {{ label(t.priority) }}
                   </span>
                 </td>
                 <td>
                   <span class="pill" [attr.data-status]="t.status">
-                    {{label(t.status)}}
+                    {{ label(t.status) }}
                   </span>
                 </td>
                 <td>
-                  {{t.slaDueAt | date:'MMM d, HH:mm'}}
+                  {{ t.slaDueAt | date: 'MMM d, HH:mm' }}
                 </td>
               </tr>
             </tbody>
           </table>
-          <p *ngIf="!visible.length">
-            No matching tickets.
-          </p>
+          <p *ngIf="!visible.length">No matching tickets.</p>
         </div>
       </section>
-      <section *ngIf="page==='Tickets' && selected as t" class="panel detail">
-        <div class="toolbar">
-          <div>
-            <small>
-              TICKET #{{t.id}}
-            </small>
-            <h2>
-              {{t.title}}
-            </h2>
-          </div>
-          <button (click)="navigate('Tickets')">
-            Back to tickets
-          </button>
-        </div>
-        <p>
-          {{t.description}}
-        </p>
-        <p>
-          <strong>
-            Priority: {{label(t.priority)}} · Assignee:
-          </strong>
-          {{t.assignee ? 'Demo support agent' : 'Unassigned'}} ·
-          <strong>
-            Status:
-          </strong>
-          {{label(t.status)}}
-        </p>
-        <div class="toolbar staff-actions" *ngIf="isStaff">
-          <button *ngIf="role === 'admin'" [disabled]="busy || t.status==='CLOSED'" (click)="change('assign')">
-            Assign demo agent
-          </button>
-          <select aria-label="New status" [(ngModel)]="nextStatus">
-            <option *ngFor="let s of statuses" [value]="s">
-              {{label(s)}}
-            </option>
-          </select>
-          <button class="primary" [disabled]="busy || t.status==='CLOSED' || t.status===nextStatus" (click)="change('status')">
-            Update status
-          </button>
-        </div>
-        <section *ngIf="isStaff" class="triage" aria-label="Support Copilot" aria-live="polite">
-          <h3>Support Copilot <small>Staff only</small></h3>
-          <p *ngIf="aiBusy">Reviewing this ticket…</p>
-          <p *ngIf="aiFailed">Suggestions unavailable. <button (click)="analyze(t)">Retry</button></p>
-          <ng-container *ngIf="aiResult as result">
-            <p class="recommendations"><span>Category <strong>{{result.category}}</strong></span> <span>Suggested priority <strong>{{label(result.priority)}}</strong></span></p>
-            <strong>Recommended next step</strong>
-            <p>{{result.suggestion}}</p>
-          </ng-container>
-        </section>
-        <section class="history" aria-label="Ticket history">
-          <h3>Ticket history</h3>
-          <small *ngIf="historyState === 'loading'" role="status">Loading history…</small>
-          <p *ngIf="historyState === 'error'" role="alert">
-            History could not be loaded. <button (click)="loadHistory(t.id)">Retry</button>
-          </p>
-          <ol *ngIf="historyState === 'ready'">
-            <li *ngFor="let event of history">
-              <strong>{{label(event.type.replace('TICKET_', ''))}}</strong>
-              <span>{{event.actor}} · {{event.occurredAt | date:'MMM d, HH:mm:ss'}}</span>
-            </li>
-          </ol>
-        </section>
-        <h3>
-          Conversation
-        </h3>
-        <p *ngIf="commentsLoading" role="status">Loading conversation…</p>
-        <p *ngIf="!commentsLoading && !comments.length">
-          No comments yet.
-        </p>
-        <div *ngFor="let c of comments" class="comment" [class.reply]="c.parentCommentId">
-          <small>
-            Comment #{{c.id}} · {{c.createdAt | date:'short'}}
-            <span *ngIf="c.parentCommentId">
-              · Reply to #{{c.parentCommentId}}
-            </span>
-          </small>
-          <p>
-            {{c.message}}
-          </p>
-          <button class="link" (click)="replyTo=c.id">
-            Reply
-          </button>
-        </div>
-        <form (ngSubmit)="comment()">
-          <label>
-            Comment
-            <span *ngIf="replyTo">
-              · Reply to #{{replyTo}}
-              <button type="button" (click)="replyTo=null">
-                Cancel reply
-              </button>
-            </span>
-            <textarea name="message" [(ngModel)]="message" required maxlength="2000" placeholder="Use fictional details only">
-            </textarea>
-          </label>
-          <button class="primary" [disabled]="busy || commentsLoading || !message.trim()">
-            Post comment
-          </button>
-        </form>
-      </section>
-      <section *ngIf="page==='New ticket'" class="panel formpanel">
-        <h2>
-          Report a product issue
-        </h2>
-        <p>
-          Create a fictional complaint to explore the ticket lifecycle.
-        </p>
-        <form (ngSubmit)="create()">
-          <label>
-            Subject
-            <input name="title" [(ngModel)]="title" required maxlength="200" placeholder="e.g. Headphones not working">
-          </label>
-          <label>
-            Description
-            <textarea name="description" [(ngModel)]="description" required maxlength="4000" rows="5">
-            </textarea>
-          </label>
-          <label>
-            Priority
-            <select name="priority" [(ngModel)]="priority">
-              <option *ngFor="let p of priorities" [value]="p">
-                {{label(p)}}
-              </option>
-            </select>
-          </label>
-          <p class="muted">
-            SLA: Critical 4h · High 8h · Medium 24h · Low 72h
-          </p>
-          <button class="primary" [disabled]="busy || !title.trim() || !description.trim()">
-            Submit ticket
-          </button>
-        </form>
-      </section>
-      <section *ngIf="page==='Service catalog'" class="cards">
+      <app-ticket-detail
+        *ngIf="page === 'Tickets' && selected as t"
+        [ticket]="t"
+        [agents]="agents"
+        [role]="role!"
+        [charges]="charges"
+        (updated)="updateTicket($event)"
+        (back)="navigate('Tickets')"
+        (checkout)="payFor($event)"
+        (paymentRequested)="load()"
+      ></app-ticket-detail>
+      <app-new-ticket
+        *ngIf="page === 'New ticket' && role === 'customer'"
+        [form]="ticketForm"
+        (created)="created($event)"
+      ></app-new-ticket>
+      <section *ngIf="page === 'Service catalog'" class="cards">
         <article *ngFor="let c of catalog" class="panel">
           <small>
-            {{c.category}}
+            {{ c.category }}
           </small>
           <h2>
-            {{c.name}}
+            {{ c.name }}
           </h2>
           <p>
-            {{c.description}}
+            {{ c.description }}
           </p>
           <strong>
-            {{c.basePrice | currency:'INR':'symbol':'1.0-0'}}
+            {{ c.basePrice | currency: 'INR' : 'symbol' : '1.0-0' }}
           </strong>
           <small>
-            Illustrative price
+            {{ c.basePrice ? 'Optional service' : 'Included' }}
           </small>
           <p>
-            <button *ngIf="role === 'customer'" (click)="navigate('New ticket');title=c.name">
+            <button
+              *ngIf="role === 'customer' && !c.basePrice"
+              (click)="navigate('New ticket'); ticketForm.title = c.name"
+            >
               Request support
             </button>
           </p>
         </article>
       </section>
-      <section *ngIf="page==='Knowledge base'" class="panel">
-        <details *ngFor="let a of articles">
-          <summary>
-            {{a.title}}
-          </summary>
-          <p>
-            {{a.summary}}
-          </p>
-          <p>
-            {{a.content}}
-          </p>
+      <section *ngIf="page === 'FAQ'" class="panel library">
+        <input
+          type="search"
+          aria-label="Search articles"
+          placeholder="Search articles…"
+          [(ngModel)]="articleQuery"
+        />
+        <details *ngFor="let article of matchingArticles">
+          <summary>{{ article.title }}</summary>
+          <p class="abstract">{{ article.summary }}</p>
+          <p>{{ article.content }}</p>
         </details>
+        <p *ngIf="!matchingArticles.length">No articles found. Try a different search.</p>
       </section>
-      <section *ngIf="page==='Investigations'">
-        <div class="panel">
-          <h2>Incident investigations</h2>
-          <p>Review related checkout reports, check the evidence, and record your decision.</p>
-          <button class="primary" (click)="loadInvestigations()" [disabled]="investigating || busy">{{investigating ? 'Retrieving evidence…' : 'Refresh evidence'}}</button>
-        </div>
-        <ng-container *ngIf="board as b">
-          <article class="panel investigation" *ngFor="let i of b.incidents">
-            <small>{{i.decision}} · {{i.reports.length}} related reports</small>
-            <h2>{{i.runbook.title}}</h2>
-            <p>{{i.brief.hypothesis}}</p>
-            <ul><li *ngFor="let t of i.reports"><strong>#{{t.id}} {{t.title}}</strong> — {{t.description}}</li></ul>
-            <h3>Next check</h3><p>{{i.brief.nextCheck}}</p>
-            <small>{{i.brief.sources.join(' · ')}} · {{i.brief.mode}} · Redis {{i.cache}}</small>
-            <label [attr.for]="'finding-'+i.revision">Investigation notes</label>
-            <textarea [id]="'finding-'+i.revision" rows="2" maxlength="1000" [(ngModel)]="findings[i.revision]"></textarea>
-            <div><button class="primary" [disabled]="busy || investigating" (click)="review(i,'ACCEPTED')">Accept grouping</button>
-            <button [disabled]="busy || investigating" (click)="review(i,'REJECTED')">Reject grouping</button></div>
-          </article>
-          <p class="panel" *ngIf="!b.incidents.length">No related checkout reports in the current time window.</p>
-          <div class="panel"><h3>Separate reports</h3><p *ngFor="let t of b.separate">#{{t.id}} · {{t.title}}</p></div>
-        </ng-container>
-      </section>
-      <section *ngIf="page==='Payments'" class="panel">
-        <h2>
-          Billing sandbox
-        </h2>
-        <p>
-          Explore a simulated checkout. No payment provider is connected and no real money is collected.
-        </p>
-        <div class="panel">
-          <small>
-            DEMO SUPPORT PLAN
-          </small>
-          <h2>
-            Priority support · ₹499
-          </h2>
-          <button class="primary" (click)="simulatePayment()">
-            Simulate checkout
-          </button>
-          <p *ngIf="paymentStatus" class="notice">
-            {{paymentStatus}}
-          </p>
-        </div>
-      </section>
-
+      <app-investigations
+        *ngIf="page === 'Investigations' && isStaff"
+        [charges]="charges"
+        (openTicket)="select($event)"
+        (resolved)="load()"
+      ></app-investigations>
+      <app-payments
+        *ngIf="page === 'Payments' && role === 'customer'"
+        [charges]="charges"
+        [initialId]="paymentId"
+        (paid)="recordPayment($event)"
+        [tickets]="tickets"
+      ></app-payments>
     </ng-container>
-    <section *ngIf="page==='Architecture'" class="panel">
-      <h2>
-        Engineering behind the workspace
-      </h2>
-      <div class="flow">
-        <span>
-          Angular 20
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          Spring REST API
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          Service / JPA
-        </span>
-        <i>
-          →
-        </i>
-        <span>
-          H2 demo DB
-        </span>
-      </div>
-      <p>
-        Existing domain services handle SLA calculation, assignment, status changes and threaded comments. The public demo uses session ownership and CSRF protection, and writes ticket history in the same database transaction as each change.
-      </p>
-      <h3>
-        Original backend capabilities
-      </h3>
-      <p>
-        MySQL, Kafka, centralized exception handling, service catalog, knowledge base, customer feedback, Razorpay and Juspay gateway abstractions. Payment and original API routes are blocked in the public demo.
-      </p>
-      <a href="https://github.com/pranitrathod/HelpDesk" target="_blank" rel="noopener">
-        Explore the repository ↗
-      </a>
-    </section>
-    <footer>
-      Developed by Pranit Rathod
-    </footer>
+    <footer>Developed by Pranit Rathod</footer>
   </main>
 </div>

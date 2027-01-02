@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign in · HelpDesk</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #18203d;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 100svh;
+      }
+      aside,
+      main {
+        display: grid;
+        place-items: center;
+        padding: clamp(24px, 5vw, 90px);
+      }
+      aside {
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 90% 95%, #5449ab, transparent 70%),
+          linear-gradient(135deg, #111933, #242651);
+        color: white;
+      }
+      aside:before,
+      aside:after {
+        content: "";
+        position: absolute;
+        width: 670px;
+        height: 670px;
+        right: -320px;
+        bottom: -270px;
+        border: 1px solid #ffffff26;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 58px #ffffff06,
+          0 0 0 118px #ffffff05;
+      }
+      aside:after {
+        width: 400px;
+        height: 400px;
+        right: auto;
+        bottom: auto;
+        top: -250px;
+        left: -220px;
+      }
+      article {
+        width: 100%;
+        max-width: 455px;
+        position: relative;
+        z-index: 1;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-weight: 750;
+        font-size: 24px;
+        letter-spacing: -1px;
+      }
+      .brand i {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 41px;
+        height: 41px;
+        background: #c6bbff;
+        border-radius: 13px;
+      }
+      b {
+        background: #222348;
+        display: block;
+        width: 4px;
+        height: 15px;
+        transform: skew(-15deg);
+        border-radius: 4px;
+      }
+      b:nth-child(2) {
+        height: 24px;
+      }
+      h2 {
+        font-size: clamp(40px, 4.15vw, 68px);
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+        margin: 65px 0 35px;
+      }
+      em {
+        font-style: normal;
+        color: #bfb4ff;
+      }
+      .steps {
+        border-radius: 20px;
+        background: #ffffff0c;
+        border: 1px solid #ffffff29;
+        padding: 8px 23px;
+        backdrop-filter: blur(12px);
+      }
+      .steps div {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 17px 0;
+      }
+      .steps div + div {
+        border-top: 1px solid #ffffff1f;
+      }
+      .steps span {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff18;
+        display: grid;
+        place-items: center;
+        color: #d7d1ff;
+        font-weight: 650;
+      }
+      .steps div:last-child span {
+        background: #a4efd9;
+        color: #123a41;
+      }
+      main article {
+        max-width: 415px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 38px;
+        letter-spacing: -1.6px;
+      }
+      p {
+        color: #5b6580;
+        margin: 4px 0 26px;
+      }
+      label,
+      legend {
+        font-size: 14px;
+        font-weight: 650;
+        display: block;
+        margin-bottom: 7px;
+      }
+      input,
+      button {
+        font: inherit;
+        border-radius: 11px;
+        padding: 13px;
+        border: 1px solid #cdd3e1;
+        color: inherit;
+        background: white;
+      }
+      input {
+        width: 100%;
+        margin-bottom: 18px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #f0edff;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #a499fb;
+        outline-offset: 2px;
+      }
+      .field {
+        position: relative;
+      }
+      .field input {
+        padding-right: 78px;
+      }
+      .field button {
+        position: absolute;
+        right: 5px;
+        top: 5px;
+        font-size: 14px;
+        border: none;
+        padding: 10px;
+        color: #5041ba;
+      }
+      .submit {
+        display: block;
+        width: 100%;
+        background: #5144cb;
+        color: white;
+        border: 0;
+        box-shadow: 0 7px 15px #5144cb26;
+      }
+      .submit:hover {
+        background: #4032b2;
+      }
+      details {
+        border-top: 1px solid #e2e4ee;
+        padding: 14px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+        color: #433699;
+        font-size: 15px;
+      }
+      .directory {
+        max-height: 240px;
+        overflow: auto;
+        border: 1px solid #dfdfef;
+        border-radius: 12px;
+        margin-top: 10px;
+      }
+      .profile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        border: none;
+        border-radius: 0;
+        padding: 11px 15px;
+        font-size: 14px;
+      }
+      .profile + .profile {
+        border-top: 1px solid #ececf4;
+      }
+      .profile small {
+        text-transform: capitalize;
+        font-weight: 500;
+      }
+      .profile .address {
+        text-transform: none;
+        text-align: left;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+      }
+      .profile span { text-align: left; min-width: 0; }
+      .profile { gap: 8px; }
+      .profile:focus-visible {
+        outline-offset: -3px;
+      }
+      details > small {
+        margin-top: 8px;
+      }
+      small {
+        display: block;
+        font-size: 13px;
+        color: #606984;
+        line-height: 1.6;
+      }
+      [role="alert"] {
+        color: #a22239;
+        background: #ffeff0;
+        border-radius: 10px;
+        padding: 10px;
+      }
+      @media (max-width: 780px) {
+        body {
+          display: block;
+        }
+        aside {
+          padding: 18px 25px;
+        }
+        aside h2,
+        .steps {
+          display: none;
+        }
+        aside article {
+          max-width: 415px;
+        }
+        main {
+          padding: 34px 22px;
+        }
+        h1 {
+          font-size: 32px;
+        }
+      }
+      .switch {
+        border: none;
+        color: #5144cb;
+        padding: 6px 0;
+        margin: 10px 0 18px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      [role="status"] {
+        color: #146742;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <article>
+        <div class="brand">
+          <i aria-hidden="true"><b></b><b></b><b></b></i>HelpDesk
+        </div>
+        <h2>One ticket.<br /><em>Every update.</em></h2>
+        <div class="steps">
+          <div><span>1</span>Customer reports an issue</div>
+          <div><span>2</span>Admin assigns the ticket</div>
+          <div><span>✓</span>Agent resolves the issue</div>
+        </div>
+      </article>
+    </aside>
+    <main>
+      <article>
+        <h1>Sign in</h1>
+        <p id="intro">Access your HelpDesk workspace.</p>
+        LOGIN_ERROR
+        <p id="feedback" role="status" hidden></p>
+        <form action="/login" method="post">
+          <input type="hidden" name="_csrf" value="CSRF_VALUE" />
+          <div id="registration" hidden>
+            <label for="name">Full name</label
+            ><input id="name" name="name" maxlength="40" autocomplete="name" />
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" maxlength="254" autocomplete="email" disabled />
+          </div>
+          <label for="username" id="identifier-label">Username or email address</label
+          ><input
+            id="username"
+            name="username"
+            autocomplete="username"
+            maxlength="254" autocapitalize="none" spellcheck="false"
+            required
+          />
+          <label for="password">Password</label>
+          <div class="field">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="current-password"
+              required
+            /><button type="button" id="show" aria-controls="password">
+              Show
+            </button>
+          </div>
+          <button class="submit" type="submit">Sign in</button>
+          <button type="button" class="switch">New here? Sign up</button>
+          <details id="directory">
+            <summary>Demo directory</summary>
+            <small>Choose a name to fill in the sign-in form. This workspace is shared, so keep personal details private.</small>
+            <div class="directory">DEMO_DIRECTORY</div>
+          </details>
+        </form>
+      </article>
+    </main>
+    <script>
+      const get = (selector) => document.querySelector(selector);
+      const form = get("form"),
+        username = get("#username"),
+        password = get("#password");
+      for (const profile of document.querySelectorAll(".profile")) {
+        profile.onclick = () => {
+          username.value = profile.value;
+          password.value = profile.dataset.pass;
+          password.type = "password";
+          get("#show").textContent = "Show";
+          get("#directory").open = false;
+          get(".submit").focus();
+        };
+      }
+      get("#show").onclick = () => {
+        password.type = password.type === "password" ? "text" : "password";
+        get("#show").textContent =
+          password.type === "password" ? "Show" : "Hide";
+      };
+      function mode(signup) {
+        form.reset();
+        form.action = signup ? "/signup" : "/login";
+        get("#registration").hidden = !signup;
+        get("#directory").hidden = signup;
+        get("#name").required = signup;
+        get("#email").disabled = !signup;
+        get("#email").required = signup;
+        get("#identifier-label").textContent = signup ? "Username" : "Username or email address";
+        username.maxLength = signup ? 24 : 254;
+        get("h1").textContent = get(".submit").textContent = signup
+          ? "Sign up"
+          : "Sign in";
+        get("#intro").textContent = signup
+          ? "Choose a username of 4–24 characters and a password of at least 8 characters."
+          : "Access your HelpDesk workspace.";
+        get(".switch").textContent = signup
+          ? "Already registered? Sign in"
+          : "New here? Sign up";
+        username.pattern = signup ? "[a-zA-Z][a-zA-Z0-9._\\-]{3,23}" : ".+";
+        password.autocomplete = signup ? "new-password" : "current-password";
+        password.minLength = signup ? 8 : 1;
+        password.type = "password";
+        get("#show").textContent = "Show";
+        get("#feedback").hidden = true;
+      }
+      get(".switch").onclick = () => mode(get("#registration").hidden);
+      const registration = "REGISTRATION_STATUS";
+      if (registration === "invalid" || registration === "created") {
+        mode(registration === "invalid");
+        get("#feedback").hidden = false;
+        get("#feedback").textContent =
+          registration === "created"
+            ? "Account created. Sign in with your username or email address."
+            : "Check your name, username, email and password. The username or email may already be taken.";
+      }
+    </script>
+  </body>
+</html>

@@ -28,34 +28,33 @@ public class PaymentServiceImpl implements PaymentService {
   private final ObjectMapper objectMapper;
 
   @Override
-  public PaymentResponse createCheckout(
-      String idempotencyKey, CreatePaymentRequest request) {
-    return transactions.findByIdempotencyKey(idempotencyKey)
+  public PaymentResponse createCheckout(String idempotencyKey, CreatePaymentRequest request) {
+    return transactions
+        .findByIdempotencyKey(idempotencyKey)
         .map(this::response)
-        .orElseGet(() -> {
-          PaymentTransaction transaction =
-              transactions.save(
-                  new PaymentTransaction(
-                      request.getMerchantReference(),
-                      idempotencyKey,
-                      request.getAmount(),
-                      request.getCurrency(),
-                      request.getGateway()));
+        .orElseGet(
+            () -> {
+              PaymentTransaction transaction =
+                  transactions.save(
+                      new PaymentTransaction(
+                          request.getMerchantReference(),
+                          idempotencyKey,
+                          request.getAmount(),
+                          request.getCurrency(),
+                          request.getGateway()));
 
-          PaymentGatewayClient gateway = gateways.get(request.getGateway());
-          GatewayPaymentOrder order = gateway.createOrder(
-              request.getMerchantReference(),
-              request.getAmount(),
-              request.getCurrency());
+              PaymentGatewayClient gateway = gateways.get(request.getGateway());
+              GatewayPaymentOrder order =
+                  gateway.createOrder(
+                      request.getMerchantReference(), request.getAmount(), request.getCurrency());
 
-          transaction.markPending(order.getProviderOrderId(), order.getCheckoutToken());
-          return response(transaction);
-        });
+              transaction.markPending(order.getProviderOrderId(), order.getCheckoutToken());
+              return response(transaction);
+            });
   }
 
   @Override
-  public void processWebhook(
-      PaymentGateway gateway, String payload, String signature) {
+  public void processWebhook(PaymentGateway gateway, String payload, String signature) {
     PaymentGatewayClient client = gateways.get(gateway);
 
     if (!client.verifyWebhook(payload, signature)) {
@@ -65,37 +64,30 @@ public class PaymentServiceImpl implements PaymentService {
     try {
       JsonNode event = objectMapper.readTree(payload);
       String providerOrderId =
-          event.at("/payload/payment/entity/order_id")
-              .asText(event.path("order_id").asText());
+          event.at("/payload/payment/entity/order_id").asText(event.path("order_id").asText());
 
       if (providerOrderId.isBlank()) {
-        throw new PaymentGatewayException(
-            "Payment webhook does not contain an order id", null);
+        throw new PaymentGatewayException("Payment webhook does not contain an order id", null);
       }
 
       PaymentTransaction transaction =
-          transactions.findByProviderOrderId(providerOrderId)
-              .orElseThrow(
-                  () -> new ResourceNotFoundException(
-                      "Payment order", providerOrderId));
+          transactions
+              .findByProviderOrderId(providerOrderId)
+              .orElseThrow(() -> new ResourceNotFoundException("Payment order", providerOrderId));
 
-      String eventName = event.path("event").asText(
-          event.path("status").asText());
+      String eventName = event.path("event").asText(event.path("status").asText());
 
-      if (eventName.contains("captured")
-          || eventName.equalsIgnoreCase("CHARGED")) {
+      if (eventName.contains("captured") || eventName.equalsIgnoreCase("CHARGED")) {
         transaction.markSucceeded();
       }
 
-      if (eventName.contains("failed")
-          || eventName.equalsIgnoreCase("FAILED")) {
+      if (eventName.contains("failed") || eventName.equalsIgnoreCase("FAILED")) {
         transaction.markFailed();
       }
     } catch (PaymentGatewayException exception) {
       throw exception;
     } catch (Exception exception) {
-      throw new PaymentGatewayException(
-          "Unable to process payment webhook", exception);
+      throw new PaymentGatewayException("Unable to process payment webhook", exception);
     }
   }
 

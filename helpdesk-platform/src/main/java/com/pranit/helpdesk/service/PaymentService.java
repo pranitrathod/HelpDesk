@@ -6,5 +6,6 @@ import com.pranit.helpdesk.dto.PaymentResponse;
 
 public interface PaymentService {
   PaymentResponse createCheckout(String idempotencyKey, CreatePaymentRequest request);
+
   void processWebhook(PaymentGateway gateway, String payload, String signature);
 }

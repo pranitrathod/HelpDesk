@@ -1,9 +1,9 @@
 FROM node:22-alpine AS frontend
 WORKDIR /app
-COPY frontend/package.json ./
-RUN npm install --no-audit --no-fund
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-RUN npm run build
+RUN npm run format:check && npm run build
 FROM maven:3.9-eclipse-temurin-17 AS backend
 WORKDIR /app
 COPY deploy/fetch-model.sh /tmp/fetch-model.sh

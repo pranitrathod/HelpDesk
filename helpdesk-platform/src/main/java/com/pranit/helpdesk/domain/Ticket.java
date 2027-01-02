@@ -55,6 +55,9 @@ public class Ticket {
   @JoinColumn(name = "assignee_id")
   private AppUser assignee;
 
+  // Historical sample duplicates are retained for audit, excluded from active workflows.
+  private Long duplicateOfId;
+
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -65,11 +68,7 @@ public class Ticket {
   private Instant slaDueAt;
 
   public Ticket(
-      String title,
-      String description,
-      Priority priority,
-      AppUser requester,
-      Instant slaDueAt) {
+      String title, String description, Priority priority, AppUser requester, Instant slaDueAt) {
     this.title = title;
     this.description = description;
     this.priority = priority;

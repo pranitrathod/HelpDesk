@@ -134,10 +134,6 @@ public class SemanticIndex {
             second));
   }
 
-  String method() {
-    return mysql ? "Kafka · Potion similarity" : "pgvector similarity";
-  }
-
   // Potion returns normalized vectors, so their dot product is cosine similarity.
   static double cosine(String left, String right) {
     var a = left.substring(1, left.length() - 1).split(",");

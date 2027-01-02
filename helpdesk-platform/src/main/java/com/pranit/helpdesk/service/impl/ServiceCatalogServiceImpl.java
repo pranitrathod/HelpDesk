@@ -22,17 +22,17 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
   @Override
   public CatalogItemResponse create(CreateCatalogItemRequest request) {
     if (repository.existsByCodeIgnoreCase(request.getCode())) {
-      throw new ConflictException(
-          "A catalog item already uses code " + request.getCode());
+      throw new ConflictException("A catalog item already uses code " + request.getCode());
     }
 
-    return response(repository.save(
-        new ServiceCatalogItem(
-            request.getCode(),
-            request.getName(),
-            request.getDescription(),
-            request.getCategory(),
-            request.getBasePrice())));
+    return response(
+        repository.save(
+            new ServiceCatalogItem(
+                request.getCode(),
+                request.getName(),
+                request.getDescription(),
+                request.getCategory(),
+                request.getBasePrice())));
   }
 
   @Override
@@ -46,9 +46,9 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
   @Override
   public CatalogItemResponse retire(Long itemId) {
     ServiceCatalogItem item =
-        repository.findById(itemId)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "Catalog item", itemId));
+        repository
+            .findById(itemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Catalog item", itemId));
 
     item.retire();
     return response(item);

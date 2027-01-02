@@ -31,16 +31,14 @@ public class PaymentController {
 
   @PostMapping("/webhooks/razorpay")
   public ResponseEntity<Void> razorpayWebhook(
-      @RequestHeader("X-Razorpay-Signature") String signature,
-      @RequestBody String payload) {
+      @RequestHeader("X-Razorpay-Signature") String signature, @RequestBody String payload) {
     paymentService.processWebhook(PaymentGateway.RAZORPAY, payload, signature);
     return ResponseEntity.ok().build();
   }
 
   @PostMapping("/webhooks/juspay")
   public ResponseEntity<Void> juspayWebhook(
-      @RequestHeader("x-juspay-signature") String signature,
-      @RequestBody String payload) {
+      @RequestHeader("x-juspay-signature") String signature, @RequestBody String payload) {
     paymentService.processWebhook(PaymentGateway.JUSPAY, payload, signature);
     return ResponseEntity.ok().build();
   }

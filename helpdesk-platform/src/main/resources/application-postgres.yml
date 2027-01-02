@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${HD_DB_HOST}:${HD_DB_PORT:5432}/${HD_DB_NAME}
+    username: ${HD_DB_USER}
+    password: ${HD_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 10000
+  jpa:
+    hibernate:
+      ddl-auto: update
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:postgres-journal.sql,classpath:support-scopes.sql,classpath:postgres-integrity.sql

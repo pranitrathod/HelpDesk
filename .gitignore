@@ -1,2 +1,6 @@
 helpdesk-platform/target/
 .attach_pid*
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+screens/

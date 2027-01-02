@@ -1,0 +1,172 @@
+<p *ngIf="error" role="alert" class="error">{{ error }}</p>
+<p *ngIf="notice" role="status" class="notice">{{ notice }}</p>
+<section *ngIf="ticket as t" class="panel detail">
+  <div class="toolbar">
+    <div>
+      <small> TICKET #{{ t.id }} </small>
+      <h2>
+        {{ t.title }}
+      </h2>
+    </div>
+    <button (click)="back.emit()">Back to tickets</button>
+  </div>
+  <p>
+    {{ t.description }}
+  </p>
+  <p>
+    <strong> Priority: {{ label(t.priority) }} · Assignee: </strong>
+    {{ t.assignee || 'Unassigned' }} ·
+    <strong> Status: </strong>
+    {{ label(t.status) }}
+  </p>
+  <section class="billing">
+    <b>Raised by {{ t.requester }}</b>
+    <p [class.settled]="chargeFor(t.id)?.paidAt">{{ paymentLabel(t, charges) }}</p>
+    <ng-container *ngIf="chargeFor(t.id) as c; else noCharge">
+      <p>{{ c.reason }} · {{ c.amount | currency: 'INR' }}</p>
+      <p *ngIf="c.paidAt">{{ c.paidAt | date: 'medium' }} · {{ c.method }} · {{ c.reference }}</p>
+      <a *ngIf="c.paidAt" [href]="'/api/demo/tickets/' + t.id + '/receipt'">Download receipt PDF</a>
+      <button
+        class="primary"
+        *ngIf="!isStaff && !c.paidAt && t.status !== 'RESOLVED' && t.status !== 'CLOSED'"
+        (click)="checkout.emit(t.id)"
+      >
+        Pay now
+      </button>
+      <p *ngIf="c.hasProof">
+        <a [href]="'/api/demo/tickets/' + t.id + '/proof'">Download attached PDF</a>
+      </p>
+      <label *ngIf="!isStaff && !c.hasProof"
+        >Attach a receipt (optional PDF under 4 MB)
+        <input
+          type="file"
+          accept=".pdf,application/pdf"
+          #proof
+          [disabled]="busy"
+          (change)="uploadProof(proof, c)"
+        />
+        <small
+          >Upload one PDF of up to 10 pages. Hide sensitive details first. Uploading a receipt
+          leaves the payment status unchanged.</small
+        >
+      </label>
+    </ng-container>
+    <ng-template #noCharge>
+      <details *ngIf="role === 'admin' && t.status !== 'RESOLVED' && t.status !== 'CLOSED'">
+        <summary>Request payment</summary>
+        <form (ngSubmit)="requestPayment(t.id)">
+          <label
+            >Reason<input
+              required
+              name="reason"
+              maxlength="100"
+              [(ngModel)]="reason"
+              placeholder="What is the customer paying for?"
+          /></label>
+          <label
+            >Amount (INR)<input
+              type="number"
+              name="amount"
+              required
+              min="0.01"
+              step="0.01"
+              max="999999.99"
+              [(ngModel)]="amount"
+          /></label>
+          <button
+            [disabled]="busy || !amount || amount < 0.01 || amount > 999999.99 || !reason.trim()"
+          >
+            Send payment request
+          </button>
+        </form>
+      </details>
+    </ng-template>
+  </section>
+  <div class="toolbar staff-actions" *ngIf="isStaff">
+    <select *ngIf="role === 'admin'" aria-label="Assign to" [(ngModel)]="agentId">
+      <option *ngFor="let agent of agents" [ngValue]="agent.id">{{ agent.name }}</option>
+    </select>
+    <button
+      *ngIf="role === 'admin'"
+      [disabled]="busy || !agentId || t.status === 'CLOSED'"
+      (click)="change('assign')"
+    >
+      Assign agent
+    </button>
+    <select aria-label="New status" [(ngModel)]="nextStatus">
+      <option *ngFor="let s of statuses" [value]="s">
+        {{ label(s) }}
+      </option>
+    </select>
+    <button
+      class="primary"
+      [disabled]="busy || t.status === 'CLOSED' || t.status === nextStatus"
+      (click)="change('status')"
+    >
+      Update status
+    </button>
+  </div>
+  <section *ngIf="isStaff" class="triage" aria-label="Support Copilot" aria-live="polite">
+    <h3>Support Copilot <small>Staff only</small></h3>
+    <p *ngIf="aiBusy">Reviewing this ticket…</p>
+    <p *ngIf="aiFailed">Suggestions unavailable. <button (click)="analyze(t)">Retry</button></p>
+    <ng-container *ngIf="aiResult as result">
+      <p class="recommendations">
+        <span
+          >Category <strong>{{ result.category }}</strong></span
+        >
+        <span
+          >Suggested priority <strong>{{ label(result.priority) }}</strong></span
+        >
+      </p>
+      <strong>Recommended next step</strong>
+      <p>{{ result.suggestion }}</p>
+    </ng-container>
+  </section>
+  <section class="history" aria-label="Ticket history">
+    <h3>Ticket history</h3>
+    <small *ngIf="historyState === 'loading'" role="status">Loading history…</small>
+    <p *ngIf="historyState === 'error'" role="alert">
+      History could not be loaded. <button (click)="loadHistory(t.id)">Retry</button>
+    </p>
+    <ol *ngIf="historyState === 'ready'">
+      <li *ngFor="let event of history">
+        <strong>{{ label(event.type.replace('TICKET_', '')) }}</strong>
+        <span>{{ event.actor }} · {{ event.occurredAt | date: 'MMM d, HH:mm:ss' }}</span>
+      </li>
+    </ol>
+  </section>
+  <h3>Conversation</h3>
+  <p *ngIf="commentsLoading" role="status">Loading conversation…</p>
+  <p *ngIf="!commentsLoading && !comments.length">No comments yet.</p>
+  <div *ngFor="let c of comments" class="comment" [class.reply]="c.parentCommentId">
+    <small>
+      {{ c.author }} · Comment #{{ c.id }} · {{ c.createdAt | date: 'short' }}
+      <span *ngIf="c.parentCommentId"> · Reply to #{{ c.parentCommentId }} </span>
+    </small>
+    <p>
+      {{ c.message }}
+    </p>
+    <button class="link" (click)="replyTo = c.id">Reply</button>
+  </div>
+  <form (ngSubmit)="comment()">
+    <label>
+      Comment
+      <span *ngIf="replyTo">
+        · Reply to #{{ replyTo }}
+        <button type="button" (click)="replyTo = null">Cancel reply</button>
+      </span>
+      <textarea
+        name="message"
+        [(ngModel)]="message"
+        required
+        maxlength="2000"
+        [placeholder]="commentPrompt"
+      >
+      </textarea>
+    </label>
+    <button class="primary" [disabled]="busy || commentsLoading || !message.trim()">
+      Post comment
+    </button>
+  </form>
+</section>

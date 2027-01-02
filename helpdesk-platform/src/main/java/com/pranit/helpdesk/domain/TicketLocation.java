@@ -36,8 +36,7 @@ public class TicketLocation {
   @Column(length = 500)
   private String address;
 
-  public TicketLocation(
-      Ticket ticket, Double latitude, Double longitude, String address) {
+  public TicketLocation(Ticket ticket, Double latitude, Double longitude, String address) {
     this.ticket = ticket;
     this.latitude = latitude;
     this.longitude = longitude;

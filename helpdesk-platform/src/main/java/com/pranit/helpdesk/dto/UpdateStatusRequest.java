@@ -10,8 +10,6 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class UpdateStatusRequest {
- 
-  @NotNull
-  private TicketStatus status;
 
+  @NotNull private TicketStatus status;
 }

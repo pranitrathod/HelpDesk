@@ -1,0 +1,48 @@
+.investigation {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.investigation label {
+  display: block;
+  margin-top: 1rem;
+}
+.investigation textarea {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+.investigation ul {
+  list-style: none;
+  padding: 0;
+}
+.investigation li {
+  padding: 12px;
+  background: #f2f3fa;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.investigation button {
+  margin: 4px 6px 4px 0;
+}
+.investigation .link {
+  padding: 0;
+}
+.investigation small {
+  display: block;
+}
+.decision {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #5140b7;
+}
+.match-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid #d6e6e3;
+  border-radius: 12px;
+  background: #f1faf7;
+  color: #12564d;
+}

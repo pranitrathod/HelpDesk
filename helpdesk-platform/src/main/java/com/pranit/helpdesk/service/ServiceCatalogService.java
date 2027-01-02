@@ -6,6 +6,8 @@ import java.util.List;
 
 public interface ServiceCatalogService {
   CatalogItemResponse create(CreateCatalogItemRequest request);
+
   List<CatalogItemResponse> listActive();
+
   CatalogItemResponse retire(Long itemId);
 }

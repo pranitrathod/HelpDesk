@@ -22,8 +22,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 @ExtendWith(MockitoExtension.class)
-class IncidentBriefsTest {
-  private static final String KEY = "helpdesk:brief:v1:abc";
+class InvestigationBriefServiceTest {
+  private static final String KEY = "helpdesk:brief:v2:abc";
   private static final String ANSWER =
       """
       {"hypothesis":"Delay","nextCheck":"Trace order","sources":["KB-8","T-1"]}
@@ -33,22 +33,23 @@ class IncidentBriefsTest {
   @Mock ObjectProvider<ChatModel> models;
   @Mock ChatModel model;
   private final ObjectMapper json = new ObjectMapper();
-  private IncidentBriefs briefs;
+  private InvestigationBriefService briefs;
 
   @BeforeEach
   void setUp() {
     when(redis.opsForValue()).thenReturn(values);
-    briefs = new IncidentBriefs(redis, models, json, mock(SupportEmbeddings.class), true);
+    briefs = new InvestigationBriefService(redis, models, json, mock(SupportEmbeddings.class));
+    org.springframework.test.util.ReflectionTestUtils.setField(briefs, "cacheEnabled", true);
   }
 
-  private IncidentBriefs.Result load() {
+  private InvestigationService.Brief load() {
     var ticket =
         new TicketResponse(
             1L, "Checkout", "UPI pending", null, null, null, null, Instant.EPOCH, null, null);
     var book =
         new ArticleResponse(
             8L, "payment-callbacks", "Check", "Payment", "Trace order", true, 0, Instant.EPOCH);
-    return briefs.load("abc", List.of(ticket), book);
+    return briefs.retrieve("abc", List.of(ticket), book);
   }
 
   @ParameterizedTest
@@ -64,8 +65,8 @@ class IncidentBriefsTest {
     when(models.getIfAvailable()).thenReturn(model);
     when(model.call(anyString())).thenReturn(ANSWER.replace("[\"KB-8\",\"T-1\"]", sources));
     var result = load();
-    assertThat(result.brief().mode()).isEqualTo("Model unavailable");
-    assertThat(result.brief().nextCheck()).isEqualTo("Trace order");
+    assertThat(result.hypothesis()).contains("Verify the cause");
+    assertThat(result.nextCheck()).isEqualTo("Trace order");
     verify(values).get(KEY);
     verifyNoMoreInteractions(values);
   }
@@ -75,19 +76,21 @@ class IncidentBriefsTest {
     when(models.getIfAvailable()).thenReturn(model);
     when(model.call(anyString())).thenReturn(ANSWER);
     var first = load();
-    assertThat(first.brief().mode()).isEqualTo("Spring AI");
-    String saved = json.writeValueAsString(first.brief());
+    assertThat(first.hypothesis()).isEqualTo("Delay");
+    String saved = json.writeValueAsString(first);
     verify(values).set(KEY, saved, Duration.ofMinutes(15));
     when(values.get(KEY)).thenReturn(saved);
-    assertThat(load()).isEqualTo(new IncidentBriefs.Result(first.brief(), "hit"));
+    assertThat(load()).isEqualTo(first);
     verify(model, times(1)).call(anyString());
   }
 
   @Test
   void redisFailureStillReturnsGuidance() {
-    when(values.get(KEY)).thenThrow(new IllegalStateException("offline"));
+    var offline = new org.springframework.data.redis.RedisConnectionFailureException("offline");
+    when(values.get(KEY)).thenThrow(offline);
+    doThrow(offline).when(values).set(eq(KEY), anyString(), any(Duration.class));
     var result = load();
-    assertThat(result.cache()).isEqualTo("unavailable");
-    assertThat(result.brief().mode()).isEqualTo("Runbook guidance");
+    assertThat(result.nextCheck()).isEqualTo("Trace order");
+    assertThat(result.sources()).containsExactly("T-1", "KB-8");
   }
 }

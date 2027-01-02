@@ -2,10 +2,17 @@ services:
   - type: web
     name: helpdesk-portfolio
     runtime: docker
+    region: singapore
     plan: free
     branch: portfolio/angular-demo
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: portfolio
+        value: portfolio,postgres,neon
+      - key: NEON_HOST
+        sync: false
+      - key: NEON_USER
+        sync: false
+      - key: NEON_PASSWORD
+        sync: false

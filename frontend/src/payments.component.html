@@ -1,0 +1,125 @@
+<p class="muted">Simulated checkout · Use test details only. No money will move.</p>
+<section class="panel receipt" *ngIf="receipt as r" role="status">
+  <small>HELPDESK · SIMULATED RECEIPT</small>
+  <h2>Payment successful</h2>
+  <strong>{{ r.amount | currency: 'INR' }}</strong>
+  <p>{{ r.reason }} · Ticket #{{ r.ticketId }}</p>
+  <p>{{ r.method }} · {{ r.paidAt | date: 'medium' }}</p>
+  <small>Transaction reference</small>
+  <p>{{ r.reference }}</p>
+  <a class="download" [href]="'/api/demo/tickets/' + r.ticketId + '/receipt'">Download PDF</a>
+  <button (click)="receipt = undefined">Back to payments</button>
+</section>
+<ng-container *ngIf="!receipt">
+  <div *ngIf="charge as item; else clear" class="checkout">
+    <section class="panel">
+      <ng-container *ngIf="!confirming; else reviewDetails">
+        <h2>Payment details</h2>
+        <label for="ticket">Payment request</label>
+        <select id="ticket" [(ngModel)]="charge" (ngModelChange)="clearFields()">
+          <option *ngFor="let c of pending" [ngValue]="c">
+            #{{ c.ticketId }} · {{ title(c.ticketId) }}
+          </option>
+        </select>
+        <fieldset>
+          <legend>Pay with</legend>
+          <label [class.chosen]="method === 'UPI'"
+            ><input
+              type="radio"
+              name="method"
+              [(ngModel)]="method"
+              value="UPI"
+              (change)="clearFields()"
+            />UPI</label
+          >
+          <label [class.chosen]="method === 'CARD'"
+            ><input
+              type="radio"
+              name="method"
+              [(ngModel)]="method"
+              value="CARD"
+              (change)="clearFields()"
+            />Debit or credit card</label
+          >
+        </fieldset>
+        <div class="fields" *ngIf="method === 'UPI'; else cardFields">
+          <label
+            >UPI ID<input
+              autocomplete="off"
+              [(ngModel)]="upi"
+              maxlength="55"
+              placeholder="yourname&#64;test"
+          /></label>
+          <small
+            >Choose your own &#64;test ID. Use decline&#64;test to try a decline. Never enter a
+            PIN.</small
+          >
+        </div>
+        <ng-template #cardFields
+          ><div class="fields">
+            <label
+              >Name on test card<input autocomplete="off" maxlength="50" [(ngModel)]="holder"
+            /></label>
+            <label
+              >Test card number<input
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="19"
+                [(ngModel)]="card"
+            /></label>
+            <small>Use 4242 4242 4242 4242 to approve or 4000 0000 0000 0002 to decline.</small>
+            <div class="pair">
+              <label
+                >Expiry<input
+                  placeholder="MM/YY"
+                  maxlength="5"
+                  autocomplete="off"
+                  [(ngModel)]="expiry"
+              /></label>
+              <label
+                >Test CVV<input
+                  type="password"
+                  autocomplete="off"
+                  inputmode="numeric"
+                  maxlength="3"
+                  [(ngModel)]="cvv"
+              /></label>
+            </div></div
+        ></ng-template>
+      </ng-container>
+      <ng-template #reviewDetails
+        ><h2>Confirm your payment</h2>
+        <p>{{ masked }}</p>
+        <button (click)="clearFields()" [disabled]="processing">Edit details</button></ng-template
+      >
+    </section>
+    <section class="panel summary">
+      <h2>Order summary</h2>
+      <small>Ticket #{{ item.ticketId }} · {{ title(item.ticketId) }}</small>
+      <p>{{ item.reason }}</p>
+      <strong>Total {{ item.amount | currency: 'INR' }}</strong>
+      <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+      <button *ngIf="!confirming" class="primary" (click)="review()">Review payment</button>
+      <button *ngIf="confirming" class="primary" [disabled]="processing" (click)="confirm()">
+        {{ processing ? 'Processing…' : 'Pay ' + (item.amount | currency: 'INR') }}
+      </button>
+    </section>
+  </div>
+  <ng-template #clear
+    ><section class="panel">
+      <h2>No outstanding payments</h2>
+      Any new payment requests will appear here.
+    </section></ng-template
+  >
+  <section class="panel history-list">
+    <h2>Payment history</h2>
+    <p *ngIf="!history.length">Your receipts will appear here.</p>
+    <div *ngFor="let r of history">
+      <span
+        >{{ r.reason }} · #{{ r.ticketId }}<small>{{ r.paidAt | date: 'medium' }}</small></span
+      >
+      <b>{{ r.amount | currency: 'INR' }}</b>
+      <button (click)="clearFields(); receipt = r">View receipt</button>
+    </div>
+  </section>
+</ng-container>

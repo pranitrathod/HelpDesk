@@ -1,0 +1,116 @@
+<section>
+  <div class="panel">
+    <h2>Incident investigations</h2>
+    <p>
+      Review similar reports from different customers submitted within 30 minutes of each other.
+      Confirm a shared cause before resolving tickets together.
+    </p>
+    <button class="primary" (click)="refresh()" [disabled]="loading || saving">
+      {{ loading ? 'Checking reports…' : 'Refresh reports' }}
+    </button>
+  </div>
+  <p *ngIf="error" role="alert" class="error">{{ error }}</p>
+  <p *ngIf="notice" role="status" class="notice">{{ notice }}</p>
+  <ng-container *ngIf="board as results">
+    <p *ngIf="!results.groupingAvailable" class="panel" role="status">
+      Automatic grouping is temporarily unavailable. Review tickets individually below.
+    </p>
+    <article class="panel investigation" *ngFor="let incident of results.incidents">
+      <small class="decision">{{ decisionLabels[incident.decision] }}</small>
+      <h2>{{ incident.runbook.title }}</h2>
+      <div class="match-evidence">
+        <strong>{{ incident.customerCount }} customers</strong>
+        <span>{{ incident.reports.length }} open tickets</span>
+        <span>Reported within 30 minutes</span>
+      </div>
+      <p>{{ incident.brief.hypothesis }}</p>
+      <ul>
+        <li *ngFor="let ticket of incident.reports">
+          <button class="link" (click)="openTicket.emit(ticket)">
+            #{{ ticket.id }} {{ ticket.title }}</button
+          ><small>{{ ticket.requester }} · {{ paymentLabel(ticket, charges) }}</small
+          >{{ ticket.description }}
+        </li>
+      </ul>
+      <h3>Next check</h3>
+      <p>{{ incident.brief.nextCheck }}</p>
+      <small>{{ sourceLabels(incident.brief.sources) }}</small>
+      <label [attr.for]="'finding-' + incident.revision">Investigation notes</label>
+      <textarea
+        [id]="'finding-' + incident.revision"
+        rows="2"
+        maxlength="1000"
+        [disabled]="saving || loading"
+        [(ngModel)]="findings[incident.revision]"
+      ></textarea>
+      <div>
+        <button
+          class="primary"
+          [disabled]="saving || loading"
+          (click)="review(incident, 'ACCEPTED')"
+        >
+          Accept grouping
+        </button>
+        <button [disabled]="saving || loading" (click)="review(incident, 'REJECTED')">
+          Reject grouping
+        </button>
+        <button
+          *ngIf="incident.decision !== 'PROPOSED'"
+          [disabled]="saving || loading || findings[incident.revision] === incident.finding"
+          (click)="review(incident, incident.decision)"
+        >
+          Save notes
+        </button>
+      </div>
+      <section class="billing" *ngIf="incident.decision === 'ACCEPTED'">
+        <h3>Resolve related tickets</h3>
+        <p>
+          Choose at least two reports. Each customer will receive the same reply in their own
+          ticket. Leave out personal information.
+        </p>
+        <label *ngFor="let ticket of incident.reports"
+          ><input
+            type="checkbox"
+            [disabled]="saving || loading"
+            [checked]="!excluded[ticket.id]"
+            (change)="excluded[ticket.id] = !excluded[ticket.id]"
+          />
+          #{{ ticket.id }} · {{ ticket.requester }}</label
+        >
+        <label
+          >Shared resolution<textarea
+            maxlength="1000"
+            [disabled]="saving || loading"
+            [(ngModel)]="resolutions[incident.revision]"
+            placeholder="Explain what was fixed and what the customer should do next."
+          ></textarea>
+        </label>
+        <button
+          class="primary"
+          [disabled]="
+            saving ||
+            loading ||
+            included(incident).length < 2 ||
+            !resolutions[incident.revision]?.trim()
+          "
+          (click)="resolveGroup(incident)"
+        >
+          Resolve {{ included(incident).length }} tickets
+        </button>
+      </section>
+    </article>
+    <p class="panel" *ngIf="results.groupingAvailable && !results.incidents.length">
+      No open reports match across customers.
+    </p>
+    <div class="panel" *ngIf="results.separate.length">
+      <h3>Individual tickets</h3>
+      <p *ngFor="let ticket of results.separate">
+        <button class="link" (click)="openTicket.emit(ticket)">
+          #{{ ticket.id }} · {{ ticket.title }}
+        </button>
+        ·
+        {{ ticket.requester }}
+      </p>
+    </div>
+  </ng-container>
+</section>
