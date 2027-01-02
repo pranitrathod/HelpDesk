@@ -54,9 +54,31 @@ class InvestigationApiTest {
             jsonPath("$.suggestion").value(org.hamcrest.Matchers.containsString("safety team")));
   }
 
+  @Test
+  void copilotIsStaffOnlyAndReturnsOnlyActionableFields() throws Exception {
+    mvc.perform(complaint("Delayed order").with(user("customer").roles("CUSTOMER")))
+        .andExpect(status().isForbidden());
+    mvc.perform(complaint("Delayed order").with(user("admin").roles("ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.category").isString())
+        .andExpect(jsonPath("$.priority").isString())
+        .andExpect(jsonPath("$.suggestion").isString())
+        .andExpect(jsonPath("$.mode").doesNotExist())
+        .andExpect(jsonPath("$.sentiment").doesNotExist());
+  }
+
+  @Test
+  void batteryChargingIsNotBillingAndEquipmentNeedsInspection() throws Exception {
+    mvc.perform(complaint("Wireless headphones not charging\nCharging indicator remains off."))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.category").value("Product defect"))
+        .andExpect(jsonPath("$.priority").value("HIGH"))
+        .andExpect(jsonPath("$.suggestion").value(org.hamcrest.Matchers.containsString("inspection")));
+  }
+
   private MockHttpServletRequestBuilder complaint(String text) throws Exception {
     return post("/api/demo/intelligence")
-        .with(user("customer").roles("CUSTOMER"))
+        .with(user("agent").roles("AGENT"))
         .with(csrf())
         .contentType("application/json")
         .content(json.writeValueAsString(new IntelligenceController.Complaint(text)));
